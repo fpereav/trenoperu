@@ -473,6 +473,23 @@ ORDER BY o.position;
 
 INSERT INTO data_migrations (name) VALUES ('pack_ligas_soga') ON CONFLICT (name) DO NOTHING;
 
+-- One-time: take the bands + rope pack down again (the owner meant other "ligas", not the mini bands).
+-- If someone already ordered it, keep the row but leave it out of stock instead.
+UPDATE product_variants SET stock = 0
+WHERE product_id = 'PACKLS' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_ligas_soga_off');
+
+DELETE FROM products p
+WHERE p.id = 'PACKLS'
+  AND NOT EXISTS (SELECT 1 FROM order_items oi WHERE oi.product_id = 'PACKLS')
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_ligas_soga_off');
+
+UPDATE products SET sort_order = sort_order - 1
+WHERE sort_order > (SELECT sort_order FROM products WHERE id = 'PACKGL') + 1
+  AND NOT EXISTS (SELECT 1 FROM products WHERE id = 'PACKLS')
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_ligas_soga_off');
+
+INSERT INTO data_migrations (name) VALUES ('pack_ligas_soga_off') ON CONFLICT (name) DO NOTHING;
+
 -- WhatsApp bot: recent customer chats (kept 7 days) and chats handed to a person.
 CREATE TABLE IF NOT EXISTS wa_messages (
   id         bigserial PRIMARY KEY,
