@@ -451,6 +451,28 @@ WHERE id = 'PACKGL' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = '
 
 INSERT INTO data_migrations (name) VALUES ('pack_gluteos_99') ON CONFLICT (name) DO NOTHING;
 
+-- One-time: new bands + jump rope pack (3 or 5 latex bands + PVC jump rope), right after the glutes pack.
+UPDATE products SET sort_order = sort_order + 1
+WHERE sort_order > (SELECT sort_order FROM products WHERE id = 'PACKGL')
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_ligas_soga');
+
+INSERT INTO products (id, name, description, category, price_cents, image, colors, stock, top, sort_order)
+SELECT 'PACKLS', 'Pack ligas + soga',
+  'Pack con ligas de resistencia de látex (elige 3 o 5, de distintas intensidades, con bolsa) y una soga para saltar de PVC de 2.75 m con mangos antideslizantes. Para tonificar piernas, glúteos y brazos y sumar cardio, en casa o donde vayas.',
+  'Packs', 4500, 'pack-ligas-soga.jpg', '["multicolor"]'::jsonb, 0, false,
+  (SELECT sort_order + 1 FROM products WHERE id = 'PACKGL')
+WHERE NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_ligas_soga')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO product_variants (product_id, label, price_cents, discount_cents, stock)
+SELECT 'PACKLS', o.label, o.price, 0, o.stock
+FROM (VALUES (1, '3 ligas + soga', 4500, 5), (2, '5 ligas + soga', 5500, 5)) AS o (position, label, price, stock)
+WHERE NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_ligas_soga')
+  AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = 'PACKLS')
+ORDER BY o.position;
+
+INSERT INTO data_migrations (name) VALUES ('pack_ligas_soga') ON CONFLICT (name) DO NOTHING;
+
 -- WhatsApp bot: recent customer chats (kept 7 days) and chats handed to a person.
 CREATE TABLE IF NOT EXISTS wa_messages (
   id         bigserial PRIMARY KEY,
