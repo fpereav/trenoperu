@@ -518,6 +518,29 @@ ORDER BY o.position;
 
 INSERT INTO data_migrations (name) VALUES ('pack_tubos_soga') ON CONFLICT (name) DO NOTHING;
 
+-- One-time: the owner wants two separate packs named "Pack de 5 ligas de resistencia" and
+-- "Pack de 3 ligas de resistencia" (both include the jump rope), instead of one pack with two options.
+DELETE FROM product_variants
+WHERE product_id = 'PACKTS' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'packs_ligas_3_5');
+
+UPDATE products SET name = 'Pack de 5 ligas de resistencia', price_cents = 6500, stock = 5,
+  description = 'Pack con 5 ligas de resistencia tipo tubo de distintas intensidades, 2 agarraderas acolchadas, 2 tobilleras, ancla para puerta y bolsa, más una soga para saltar de PVC de 2.75 m. Para entrenar todo el cuerpo y sumar cardio en casa.'
+WHERE id = 'PACKTS' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'packs_ligas_3_5');
+
+UPDATE products SET sort_order = sort_order + 1
+WHERE sort_order > (SELECT sort_order FROM products WHERE id = 'PACKTS')
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'packs_ligas_3_5');
+
+INSERT INTO products (id, name, description, category, price_cents, image, colors, stock, top, sort_order)
+SELECT 'PACKT3', 'Pack de 3 ligas de resistencia',
+  'Pack con 3 ligas de resistencia tipo tubo de distintas intensidades, 2 agarraderas acolchadas, 2 tobilleras, ancla para puerta y bolsa, más una soga para saltar de PVC de 2.75 m. Para entrenar todo el cuerpo y sumar cardio en casa.',
+  'Packs', 5500, 'pack-tubos-soga.jpg', '["multicolor"]'::jsonb, 5, false,
+  (SELECT sort_order + 1 FROM products WHERE id = 'PACKTS')
+WHERE NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'packs_ligas_3_5')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO data_migrations (name) VALUES ('packs_ligas_3_5') ON CONFLICT (name) DO NOTHING;
+
 -- WhatsApp bot: recent customer chats (kept 7 days) and chats handed to a person.
 CREATE TABLE IF NOT EXISTS wa_messages (
   id         bigserial PRIMARY KEY,
