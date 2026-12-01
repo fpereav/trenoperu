@@ -490,6 +490,12 @@ WHERE sort_order > (SELECT sort_order FROM products WHERE id = 'PACKGL') + 1
 
 INSERT INTO data_migrations (name) VALUES ('pack_ligas_soga_off') ON CONFLICT (name) DO NOTHING;
 
+-- One-time: new file name for the edited glutes pack photo (pink bag), so browsers drop the cached old one.
+UPDATE products SET image = 'pack-piernas-gluteos-2026.jpg'
+WHERE id = 'PACKGL' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_gluteos_photo_2026');
+
+INSERT INTO data_migrations (name) VALUES ('pack_gluteos_photo_2026') ON CONFLICT (name) DO NOTHING;
+
 -- WhatsApp bot: recent customer chats (kept 7 days) and chats handed to a person.
 CREATE TABLE IF NOT EXISTS wa_messages (
   id         bigserial PRIMARY KEY,
