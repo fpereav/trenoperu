@@ -11,6 +11,12 @@ sys.path.insert(0, os.path.join(ROOT, "api"))
 
 from index import handler  # noqa: E402
 
+# Same list as the rewrite in vercel.json: each catalog group has its own address.
+GROUP_PATHS = {"/" + slug for slug in (
+    "packs pesas-rusas mancuernas chalecos-con-peso tobilleras resistencia funcional guantes-de-box rollers "
+    "accesorios box cardio pesas yoga"
+).split()}
+
 
 class DevHandler(handler, SimpleHTTPRequestHandler):
     def do_GET(self):
@@ -19,6 +25,8 @@ class DevHandler(handler, SimpleHTTPRequestHandler):
             return handler.do_GET(self)
         if path in ("/admin", "/privacidad", "/terminos", "/envios", "/cambios-y-devoluciones", "/libro-de-reclamaciones"):
             self.path = path + ".html"
+        elif path in GROUP_PATHS:
+            self.path = "/index.html"
         return SimpleHTTPRequestHandler.do_GET(self)
 
 

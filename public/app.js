@@ -14,6 +14,7 @@
   var VIDEO_DIR = 'assets/video/';
   var SIZE_IMAGES = window.TRENO_SIZE_IMAGES || {};
   var PRODUCT_HASH = /^#producto\/([A-Z0-9]+)$/;
+  var HOME_TITLE = document.title;
   var HEART = 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z';
   var SVG_NS = 'http://www.w3.org/2000/svg';
 
@@ -96,8 +97,32 @@
   }
 
   function setState(patch) {
+    var groupChanged = 'group' in patch && patch.group !== state.group;
     Object.assign(state, patch);
+    if (groupChanged) syncPathWithGroup();
     render();
+  }
+
+  // Each group has its own address (/packs, /mancuernas...) so it can be shared.
+  function groupSlug(name) {
+    return normalize(name).replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  }
+
+  function groupFromPath() {
+    var slug = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+    if (!slug) return null;
+    var names = PRODUCT_GROUPS.map(function (group) { return group[0]; })
+      .concat(products.map(function (p) { return p.cat; }));
+    return names.find(function (name) { return groupSlug(name) === slug; }) || null;
+  }
+
+  var pathSlug = location.pathname.replace(/^\/+|\/+$/g, '').toLowerCase();
+  function syncPathWithGroup() {
+    var slug = state.group ? groupSlug(state.group) : '';
+    if (slug === pathSlug) return;
+    pathSlug = slug;
+    history.pushState(null, '', '/' + slug + location.search);
+    document.title = state.group ? state.group + ' | TRENO Perú' : HOME_TITLE;
   }
 
   function heartIcon(fav) {
@@ -527,9 +552,11 @@
       navGroupNames = names.join('|');
       fill(container, names.map(function (name) {
         var link = el('a', undefined, name);
-        link.href = '#catalogo';
+        link.href = '/' + groupSlug(name);
         link.dataset.group = name;
         link.addEventListener('click', function (event) {
+          // Modified clicks open the group in a new tab.
+          if (event.metaKey || event.ctrlKey || event.shiftKey) return;
           event.preventDefault();
           clearFilters();
           pickGroup(name);
@@ -1047,7 +1074,13 @@
         save(CART_KEY, validCart);
         state.cart = validCart;
       }
-      setState({ loadError: false, loaded: true });
+      var firstLoad = !state.loaded;
+      var fromPath = firstLoad ? groupFromPath() : state.group;
+      setState({ loadError: false, loaded: true, group: fromPath });
+      if (firstLoad && fromPath) {
+        document.title = fromPath + ' | TRENO Perú';
+        byId('catalogo').scrollIntoView();
+      }
       syncDetailWithHash();
       schedulePromo();
     }).catch(function () {
@@ -1153,6 +1186,16 @@
     });
     byId('cart-keep-shopping').addEventListener('click', function () { byId('cart').close(); });
     window.addEventListener('hashchange', syncDetailWithHash);
+    // Back and forward between groups.
+    window.addEventListener('popstate', function () {
+      var group = groupFromPath();
+      pathSlug = group ? groupSlug(group) : '';
+      document.title = group ? group + ' | TRENO Perú' : HOME_TITLE;
+      if (group !== state.group) {
+        Object.assign(state, { group: group, cat: 'Todo' });
+        render();
+      }
+    });
     renderTestReviews();
     initPromo();
     byId('group-video-player').addEventListener('timeupdate', syncGroupVideoStep);

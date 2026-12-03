@@ -1244,6 +1244,9 @@ def sitemap():
     pages = ("terminos", "envios", "cambios-y-devoluciones", "privacidad", "libro-de-reclamaciones")
     urls = [SITE_URL + "/"] + [f"{SITE_URL}/producto/{product_id}" for product_id in ids]
     urls += [f"{SITE_URL}/{page}" for page in pages]
+    groups = ("packs", "pesas-rusas", "mancuernas", "chalecos-con-peso", "tobilleras", "resistencia", "funcional",
+              "guantes-de-box", "rollers")
+    urls += [f"{SITE_URL}/{group}" for group in groups]
     entries = "".join(f"<url><loc>{html.escape(url)}</loc></url>" for url in urls)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
