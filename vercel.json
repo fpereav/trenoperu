@@ -20,11 +20,5 @@
         }
       ]
     }
-  ],
-  "rewrites": [
-    {
-      "source": "/:group(packs|pesas-rusas|mancuernas|chalecos-con-peso|tobilleras|resistencia|funcional|guantes-de-box|rollers|accesorios|box|cardio|pesas|yoga)",
-      "destination": "/index.html"
-    }
   ]
 }

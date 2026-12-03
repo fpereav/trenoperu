@@ -1235,6 +1235,32 @@ def product_page(product_id):
 """
 
 
+# Each catalog group has its own address, the same names app.js gives them.
+GROUP_PAGES = {
+    "packs": "Packs", "pesas-rusas": "Pesas rusas", "mancuernas": "Mancuernas",
+    "chalecos-con-peso": "Chalecos con peso", "tobilleras": "Tobilleras", "resistencia": "Resistencia",
+    "funcional": "Funcional", "guantes-de-box": "Guantes de box", "rollers": "Rollers",
+    "accesorios": "Accesorios", "box": "Box", "cardio": "Cardio", "pesas": "Pesas", "yoga": "Yoga",
+}
+SITEMAP_GROUPS = ("packs", "pesas-rusas", "mancuernas", "chalecos-con-peso", "tobilleras", "resistencia",
+                  "funcional", "guantes-de-box", "rollers")
+
+
+def group_page(slug):
+    """The store's home page, titled for one group; app.js opens that group from the address."""
+    import urllib.request
+    with urllib.request.urlopen(SITE_URL + "/", timeout=8) as response:
+        page = response.read().decode()
+    name = GROUP_PAGES[slug]
+    title = html.escape(f"{name} | TRENO Perú", quote=True)
+    url = f"{SITE_URL}/{slug}"
+    page = re.sub(r"<title>.*?</title>", f"<title>{title}</title>", page, count=1, flags=re.S)
+    page = re.sub(r'(<meta property="og:title" content=")[^"]*', lambda m: m.group(1) + title, page, count=1)
+    page = re.sub(r'(<meta property="og:url" content=")[^"]*', lambda m: m.group(1) + url, page, count=1)
+    page = re.sub(r'(<link rel="canonical" href=")[^"]*', lambda m: m.group(1) + url, page, count=1)
+    return page
+
+
 def sitemap():
     conn = connect()
     try:
@@ -1244,9 +1270,7 @@ def sitemap():
     pages = ("terminos", "envios", "cambios-y-devoluciones", "privacidad", "libro-de-reclamaciones")
     urls = [SITE_URL + "/"] + [f"{SITE_URL}/producto/{product_id}" for product_id in ids]
     urls += [f"{SITE_URL}/{page}" for page in pages]
-    groups = ("packs", "pesas-rusas", "mancuernas", "chalecos-con-peso", "tobilleras", "resistencia", "funcional",
-              "guantes-de-box", "rollers")
-    urls += [f"{SITE_URL}/{group}" for group in groups]
+    urls += [f"{SITE_URL}/{slug}" for slug in GROUP_PAGES if slug in SITEMAP_GROUPS]
     entries = "".join(f"<url><loc>{html.escape(url)}</loc></url>" for url in urls)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>'
@@ -1608,6 +1632,8 @@ class handler(BaseHTTPRequestHandler):
             return self.send_text(200, "application/xml", sitemap())
         if method == "GET" and path == "/meta-catalogo.csv":
             return self.send_text(200, "text/csv", meta_catalog())
+        if method == "GET" and path[1:] in GROUP_PAGES:
+            return self.send_text(200, "text/html", group_page(path[1:]))
         page = re.fullmatch(r"/producto/([A-Z0-9]{1,20})", path)
         if method == "GET" and page:
             content = product_page(page.group(1))
