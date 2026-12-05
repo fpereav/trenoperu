@@ -41,8 +41,8 @@ MENU = (
 PAYMENT = (
     "💳 *Formas de pago*\n\n"
     "• *Yape o Plin* al *957 503 022* a nombre de *Fernando Perea*. También ves el QR al confirmar tu pedido en la web.\n"
-    "• *Delivery y envíos:* solo Yape o Plin.\n"
-    "• *Recojo en tienda (San Borja):* Yape, Plin o efectivo.\n\n"
+    "• *Tarjeta de crédito o débito:* link.mercadopago.com.pe/trenoperu (ingresa el total de tu pedido).\n"
+    "• *Recojo en tienda (San Borja):* también aceptamos efectivo.\n\n"
     "Después de pagar, envíanos por aquí la captura de tu pago junto con tu *número de pedido*."
 )
 DELIVERY = (
@@ -51,13 +51,13 @@ DELIVERY = (
     "• *Provincias:* enviamos por *Shalom*. Tarifas: shalom.com.pe/tarifas\n"
     "• *Recojo en tienda:* en *San Borja, Lima*. Te escribimos por aquí para coordinar la dirección exacta y la hora.\n\n"
     "Los precios de los productos no incluyen el delivery ni el envío. "
-    "Delivery y envíos se pagan con Yape o Plin al *957 503 022* (Fernando Perea); en el recojo también aceptamos efectivo."
+    "Delivery y envíos se pagan con Yape o Plin al *957 503 022* (Fernando Perea) o con tarjeta en link.mercadopago.com.pe/trenoperu; en el recojo también aceptamos efectivo."
 )
 HOW_TO_BUY = (
     "🛒 *Cómo comprar*\n\n"
     f"1. Entra a {SITE_URL} y agrega tus productos al carrito.\n"
     "2. Elige delivery o recojo en tienda y confirma tu pedido.\n"
-    "3. Paga con Yape o Plin al *957 503 022* a nombre de *Fernando Perea*, o con el QR que aparece (en recojo también aceptamos efectivo).\n"
+    "3. Paga con Yape o Plin al *957 503 022* a nombre de *Fernando Perea* (o con el QR que aparece), o con tarjeta en link.mercadopago.com.pe/trenoperu ingresando el total de tu pedido. En recojo también aceptamos efectivo.\n"
     "4. Envíanos por aquí la captura de tu pago con tu *número de pedido*."
 )
 HANDOFF_TEXT = "Listo 🙌 Una persona del equipo de TRENO te responderá por aquí lo antes posible."
@@ -89,7 +89,7 @@ HANDOFF_PHRASES = (
     "cuando llega mi", "estado de mi",
 )
 TOPICS = (
-    ("payment", ("pago", "pagar", "pagos", "yape", "plin", "efectivo", "tarjeta", "transferencia", "deposito",
+    ("payment", ("pago", "pagar", "pagos", "yape", "plin", "efectivo", "tarjeta", "tarjetas", "credito", "debito", "visa", "mastercard", "mercado pago", "mercadopago", "transferencia", "deposito",
                  "qr", "metodo de pago", "medios de pago", "formas de pago", "cash")),
     ("delivery", ("delivery", "envio", "envios", "envian", "enviar", "envias", "despacho", "provincia",
                   "provincias", "shalom", "distrito", "costo de envio", "hacen envios", "llevan", "mandan")),
