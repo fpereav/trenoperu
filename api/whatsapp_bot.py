@@ -35,7 +35,7 @@ MENU = (
     "1️⃣ Productos y precios\n"
     "2️⃣ Descuentos\n"
     "3️⃣ Formas de pago\n"
-    "4️⃣ Delivery y recojo\n"
+    "4️⃣ Delivery\n"
     "5️⃣ Hablar con una persona\n\n"
     "También puedes escribir el producto que buscas, por ejemplo: *chaleco*, *kettlebell* o *bandas*.\n"
     f"🛒 Tienda: {SITE_URL}"
@@ -69,7 +69,7 @@ MEDIA_TEXT = (
 )
 FALLBACK = (
     "No encontré eso 🤔. Escribe el *número* de una opción o el nombre del producto:\n"
-    "1️⃣ Productos  2️⃣ Descuentos  3️⃣ Pagos  4️⃣ Delivery y recojo  5️⃣ Hablar con una persona"
+    "1️⃣ Productos  2️⃣ Descuentos  3️⃣ Pagos  4️⃣ Delivery  5️⃣ Hablar con una persona"
 )
 NOT_AVAILABLE = (
     "Por ahora no tenemos ese producto disponible 😕. Escribe *1* para ver lo que tenemos en stock "
