@@ -222,7 +222,7 @@ def create_order(payload, client_ip):
             ip=ip_hash,
         )[0][0]
         if recent >= ORDERS_PER_IP_PER_HOUR:
-            raise ApiError(429, "Recibimos varios pedidos seguidos. Llámanos al 957 503 022.")
+            raise ApiError(429, "Recibimos varios pedidos seguidos. Llámanos al 901 442 670.")
 
         products = {}
         options = {}
@@ -1215,7 +1215,7 @@ def product_page(product_id):
 <script type="application/ld+json">{structured}</script>
 </head>
 <body>
-<div class="promo-bar">Delivery a todo el Perú · Pedidos al 957 503 022</div>
+<div class="promo-bar">Delivery a todo el Perú · Pedidos al 901 442 670</div>
 <header class="site-header"><div class="wrap site-header__row"><a class="logo" href="/"><img src="/assets/img/logo-treno.png" alt="TRENO" width="404" height="144"></a></div></header>
 <main class="wrap"><article class="product__layout product__layout--page">
 <div class="product__main">{image_tag}</div>
@@ -1229,7 +1229,7 @@ def product_page(product_id):
 <a href="/">Ver todo el catálogo</a>
 </div>
 </article></main>
-<footer class="site-footer"><div class="wrap site-footer__row"><a class="logo" href="/"><img src="/assets/img/logo-treno-blanco.png" alt="TRENO" width="404" height="144"></a><div class="site-footer__links"><a href="tel:+51957503022">Pedidos: 957 503 022</a><a href="https://www.instagram.com/treno_peru">Instagram: @treno_peru</a><a href="https://www.facebook.com/treno.peru">Facebook: TRENO Perú</a></div></div></footer>
+<footer class="site-footer"><div class="wrap site-footer__row"><a class="logo" href="/"><img src="/assets/img/logo-treno-blanco.png" alt="TRENO" width="404" height="144"></a><div class="site-footer__links"><a href="tel:+51901442670">Pedidos: 901 442 670</a><a href="https://www.instagram.com/treno_peru">Instagram: @treno_peru</a><a href="https://www.facebook.com/treno.peru">Facebook: TRENO Perú</a></div></div></footer>
 </body>
 </html>
 """
@@ -1343,7 +1343,7 @@ def create_complaint(payload, client_ip):
             ip=ip_hash,
         )[0][0]
         if recent >= COMPLAINTS_PER_IP_PER_HOUR:
-            raise ApiError(429, "Recibimos varios reclamos seguidos. Escríbenos al 957 503 022.")
+            raise ApiError(429, "Recibimos varios reclamos seguidos. Escríbenos al 901 442 670.")
         complaint_id, created_at = conn.run(
             "INSERT INTO complaints (kind, name, doc_type, doc_number, address, phone, email, guardian, "
             "item_type, item, amount_cents, order_ref, detail, request, ip_hash) VALUES (:kind, :name, "

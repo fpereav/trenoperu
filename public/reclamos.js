@@ -57,7 +57,7 @@
       list.append(dt, dd);
     });
     var text = 'Hola, registré la hoja ' + result.code + ' en el Libro de Reclamaciones de TRENO (' + date + ').';
-    document.getElementById('sheet-whatsapp').href = 'https://wa.me/51957503022?text=' + encodeURIComponent(text);
+    document.getElementById('sheet-whatsapp').href = 'https://wa.me/51901442670?text=' + encodeURIComponent(text);
     form.hidden = true;
     document.getElementById('claim-done').hidden = false;
     window.scrollTo({ top: 0, behavior: 'smooth' });

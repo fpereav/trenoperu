@@ -1038,7 +1038,7 @@
       form.reset();
       byId('done-order').textContent = '#' + body.order;
       byId('done-total').textContent = money(body.total);
-      byId('done-whatsapp').href = 'https://wa.me/51957503022?text=' + encodeURIComponent(
+      byId('done-whatsapp').href = 'https://wa.me/51901442670?text=' + encodeURIComponent(
         'Hola, pagué mi pedido #' + body.order + ' por ' + money(body.total) + '. Adjunto mi constancia.'
       );
       byId('cart-done').hidden = false;
