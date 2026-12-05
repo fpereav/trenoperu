@@ -1143,7 +1143,7 @@
       loadProducts();
     }).finally(function () {
       submit.disabled = false;
-      submit.textContent = 'Confirmar y ver QR de pago';
+      submit.textContent = 'Confirmar e ir a pagar';
     });
   }
 
