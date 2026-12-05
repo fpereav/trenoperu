@@ -40,7 +40,8 @@ MENU = (
 )
 PAYMENT = (
     "💳 *Formas de pago*\n\n"
-    "• *Delivery:* solo con *Yape* o *Plin*, con el código QR que aparece al confirmar tu pedido en la web.\n"
+    "• *Yape o Plin* al *957 503 022* a nombre de *Fernando Perea*. También ves el QR al confirmar tu pedido en la web.\n"
+    "• *Delivery y envíos:* solo Yape o Plin.\n"
     "• *Recojo en tienda (San Borja):* Yape, Plin o efectivo.\n\n"
     "Después de pagar, envíanos por aquí la captura de tu pago junto con tu *número de pedido*."
 )
@@ -50,13 +51,13 @@ DELIVERY = (
     "• *Provincias:* enviamos por *Shalom*. Tarifas: shalom.com.pe/tarifas\n"
     "• *Recojo en tienda:* en *San Borja, Lima*. Te escribimos por aquí para coordinar la dirección exacta y la hora.\n\n"
     "Los precios de los productos no incluyen el delivery ni el envío. "
-    "Delivery y envíos se pagan con Yape o Plin; en el recojo también aceptamos efectivo."
+    "Delivery y envíos se pagan con Yape o Plin al *957 503 022* (Fernando Perea); en el recojo también aceptamos efectivo."
 )
 HOW_TO_BUY = (
     "🛒 *Cómo comprar*\n\n"
     f"1. Entra a {SITE_URL} y agrega tus productos al carrito.\n"
     "2. Elige delivery o recojo en tienda y confirma tu pedido.\n"
-    "3. Paga con Yape o Plin con el QR que aparece (en recojo también aceptamos efectivo).\n"
+    "3. Paga con Yape o Plin al *957 503 022* a nombre de *Fernando Perea*, o con el QR que aparece (en recojo también aceptamos efectivo).\n"
     "4. Envíanos por aquí la captura de tu pago con tu *número de pedido*."
 )
 HANDOFF_TEXT = "Listo 🙌 Una persona del equipo de TRENO te responderá por aquí lo antes posible."
