@@ -419,6 +419,7 @@ def send_whatsapp(to, body):
 def reply_to(conn, phone, text, products_loader, send):
     """Decides and sends the answer to one customer text. Returns what was sent, or None."""
     if handed_off(conn, phone):
+        print(f"whatsapp: …{phone[-4:]} is with a person, bot stays quiet")
         return None
     if too_many_from(conn, phone):
         answer, to_person = HANDOFF_TEXT, True
@@ -444,9 +445,13 @@ def handle_webhook(payload, connect, products_loader, send=None):
                 if my_phone_id and (value.get("metadata") or {}).get("phone_number_id") != my_phone_id:
                     continue
                 # Coexistence: the owner wrote from the WhatsApp Business app, so the bot steps aside.
+                kinds = [k for k in ("messages", "message_echoes", "statuses", "history", "smb_app_state_sync")
+                         if value.get(k)]
+                print(f"whatsapp: webhook field {change.get('field')} with {kinds}")
                 for echo in value.get("message_echoes") or []:
                     to = str(echo.get("to", ""))
                     if PHONE_RE.match(to):
+                        print(f"whatsapp: owner replied to …{to[-4:]} from the app, bot steps aside")
                         hand_off(conn, to, "respondió el dueño desde la app")
                 for message in value.get("messages") or []:
                     phone = str(message.get("from", ""))
@@ -465,6 +470,7 @@ def handle_webhook(payload, connect, products_loader, send=None):
                     else:
                         text = ""
                     text = text.strip()[:MAX_CUSTOMER_TEXT]
+                    print(f"whatsapp: {kind} from …{phone[-4:]}")
                     try:
                         if kind in MEDIA_KINDS:
                             if not save_message(conn, phone, "user", f"[{kind}]", wa_id):
