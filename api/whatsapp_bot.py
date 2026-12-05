@@ -464,6 +464,11 @@ def handle_webhook(payload, connect, products_loader, send=None):
                     phone = str(message.get("from", ""))
                     wa_id = str(message.get("id", ""))[:200]
                     if not PHONE_RE.match(phone) or not wa_id:
+                        # Shape only (letters/digits pattern), never the value itself.
+                        shape = re.sub(r"[0-9]", "9", re.sub(r"[A-Za-z]", "a", phone))[:40]
+                        contact_keys = sorted({k for c in value.get("contacts") or [] for k in c})
+                        print(f"whatsapp: skipped {message.get('type')} message, keys {sorted(message)}, "
+                              f"from shape '{shape}', has id {bool(wa_id)}, contact keys {contact_keys}")
                         continue
                     kind = message.get("type")
                     if kind == "text":
