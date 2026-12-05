@@ -1165,6 +1165,44 @@
     });
   }
 
+  // Payment links made in the admin: /?comprar=ID&v=VARIANT&c=COLOR&q=QTY
+  // open the cart with just that product, ready for the customer's details.
+  var BUY_LINK = (function () {
+    var params = new URLSearchParams(location.search);
+    var id = params.get('comprar');
+    if (!id) return null;
+    var link = {
+      id: id,
+      variant: Number(params.get('v')) || null,
+      color: params.get('c'),
+      qty: Math.max(1, Math.min(20, Number(params.get('q')) || 1))
+    };
+    ['comprar', 'v', 'c', 'q'].forEach(function (key) { params.delete(key); });
+    var rest = params.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + location.hash);
+    return link;
+  })();
+
+  function openBuyLink() {
+    var link = BUY_LINK;
+    BUY_LINK = null;
+    if (!link) return;
+    var p = products.find(function (item) { return item.id === link.id; });
+    if (!p) return;
+    var variants = p.variants || [];
+    var variant = null;
+    if (variants.length) {
+      variant = variants.find(function (v) { return v.id === link.variant; }) || null;
+      if (!variant) return;
+    }
+    var line = { id: p.id, color: p.colors.indexOf(link.color) >= 0 ? link.color : p.colors[0], qty: link.qty };
+    if (variant) line.variant = variant.id;
+    byId('cart-done').hidden = true;
+    state.cartStep = 'details';
+    setCart([line]);
+    openCart();
+  }
+
   function loadProducts() {
     return fetch('/api/products').then(function (response) {
       if (!response.ok) throw new Error('products ' + response.status);
@@ -1192,6 +1230,7 @@
         byId('catalogo').scrollIntoView();
       }
       syncDetailWithHash();
+      openBuyLink();
       schedulePromo();
     }).catch(function () {
       if (!products.length) setState({ loadError: true });

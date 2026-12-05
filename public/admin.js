@@ -895,15 +895,119 @@
     });
     toggle.setAttribute('aria-expanded', String(isOpen));
     toggle.setAttribute('aria-label', (isOpen ? 'Cerrar ' : 'Editar ') + product.name);
-    top.appendChild(toggle);
+    var buttons = el('div', 'product__buttons');
+    buttons.appendChild(toggle);
+    var linkOpen = !!openLinks[product.id];
+    var linkButton = button('btn' + (linkOpen ? ' btn--active' : ''), 'Link de pago', function () {
+      openLinks[product.id] = !openLinks[product.id];
+      refreshRow(product, row);
+    });
+    linkButton.setAttribute('aria-expanded', String(linkOpen));
+    linkButton.setAttribute('aria-label', 'Link de pago de ' + product.name);
+    buttons.appendChild(linkButton);
+    top.appendChild(buttons);
     row.appendChild(top);
 
     var status = el('p', 'status');
     status.setAttribute('role', 'status');
     row.appendChild(status);
 
+    if (linkOpen) row.appendChild(payLinkPanel(product));
     if (isOpen) row.appendChild(productPanel(product, row));
     return row;
+  }
+
+  /* Payment link: opens the shop with only this product in the cart, ready to pay
+     with Yape, Plin or card. The price always comes from the shop, never the link. */
+  var openLinks = {};
+
+  function payLinkPanel(product) {
+    var box = el('div', 'paylink');
+    var fields = el('div', 'paylink__fields');
+    var variantSelect = null;
+    if (product.variants.length) {
+      variantSelect = el('select', 'input');
+      product.variants.forEach(function (v) {
+        var option = el('option', '', v.label + ' · ' + money(roundMoney(v.price - v.discount)) + (v.stock > 0 ? '' : ' (sin stock)'));
+        option.value = String(v.id);
+        variantSelect.appendChild(option);
+      });
+      var firstInStock = product.variants.find(function (v) { return v.stock > 0; });
+      if (firstInStock) variantSelect.value = String(firstInStock.id);
+      fields.appendChild(labelled('Presentación', variantSelect));
+    }
+    var colorSelect = null;
+    if (product.colors.length > 1) {
+      colorSelect = el('select', 'input');
+      product.colors.forEach(function (color) {
+        var option = el('option', '', COLOR_LIST[color][0]);
+        option.value = color;
+        colorSelect.appendChild(option);
+      });
+      fields.appendChild(labelled('Color', colorSelect));
+    }
+    var qty = el('input', 'input');
+    qty.type = 'number';
+    qty.min = '1';
+    qty.max = '20';
+    qty.value = '1';
+    fields.appendChild(labelled('Cantidad', qty));
+    box.appendChild(fields);
+
+    var url = el('input', 'input paylink__url');
+    url.readOnly = true;
+    url.setAttribute('aria-label', 'Link de pago');
+    var total = el('p', 'paylink__total');
+    var actions = el('div', 'paylink__actions');
+    var copy = button('btn btn--primary', 'Copiar link', function () {
+      var done = function () { copy.textContent = '¡Copiado!'; setTimeout(function () { copy.textContent = 'Copiar link'; }, 1800); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url.value).then(done, function () { url.select(); });
+      else { url.select(); document.execCommand('copy'); done(); }
+    });
+    var share = el('a', 'btn', 'Enviar por WhatsApp');
+    share.target = '_blank';
+    share.rel = 'noopener';
+    var open = el('a', 'btn', 'Abrir');
+    open.target = '_blank';
+    open.rel = 'noopener';
+    actions.appendChild(copy);
+    actions.appendChild(share);
+    actions.appendChild(open);
+
+    function update() {
+      var n = Math.max(1, Math.min(20, Math.round(Number(qty.value) || 1)));
+      var params = new URLSearchParams({ comprar: product.id });
+      var holder = product;
+      var label = product.name;
+      if (variantSelect) {
+        params.set('v', variantSelect.value);
+        holder = product.variants.find(function (v) { return String(v.id) === variantSelect.value; });
+        label += ' ' + holder.label;
+      }
+      if (colorSelect) {
+        params.set('c', colorSelect.value);
+        label += ' (' + COLOR_LIST[colorSelect.value][0].toLowerCase() + ')';
+      }
+      if (n > 1) params.set('q', String(n));
+      url.value = location.origin + '/?' + params.toString();
+      var amount = roundMoney((holder.price - holder.discount) * n);
+      var outOfStock = holder.stock < n;
+      total.textContent = 'Total: ' + money(amount) + (n > 1 ? ' (' + n + ' unidades)' : '') +
+        (outOfStock ? ' · Ojo: no hay stock suficiente, el cliente no podrá pagar.' : '');
+      total.classList.toggle('paylink__total--warn', outOfStock);
+      var text = 'Hola, aquí tienes el link para pagar tu ' + label + (n > 1 ? ' x' + n : '') +
+        ' (' + money(amount) + ') con Yape, Plin o tarjeta: ' + url.value;
+      share.href = 'https://wa.me/?text=' + encodeURIComponent(text);
+      open.href = url.value;
+    }
+    [variantSelect, colorSelect, qty].forEach(function (input) {
+      if (input) input.addEventListener('input', update);
+    });
+    update();
+    box.appendChild(url);
+    box.appendChild(total);
+    box.appendChild(actions);
+    return box;
   }
 
   function hasDiscount(product) {
