@@ -173,6 +173,7 @@
       cart.push(added);
     }
     setCart(cart);
+    window.trenoTrack && window.trenoTrack('AddToCart', { content_ids: [p.id], content_name: p.name, content_type: 'product', value: (variant || p).price, currency: 'PEN' });
     openCart();
   }
 
@@ -457,7 +458,10 @@
     var add = byId('product-add');
     add.disabled = !p.inStock;
     add.textContent = p.inStock ? 'Agregar al carrito' : 'Agotado';
-    if (!dialog.open) dialog.showModal();
+    if (!dialog.open) {
+      dialog.showModal();
+      window.trenoTrack && window.trenoTrack('ViewContent', { content_ids: [p.id], content_name: p.name, content_type: 'product', value: (variant || p).price, currency: 'PEN' });
+    }
   }
 
   function syncDetailWithHash() {
@@ -1131,6 +1135,7 @@
       });
     }).then(function (result) {
       if (result.status === 'approved') {
+        window.trenoTrack && window.trenoTrack('Purchase', { value: order.total, currency: 'PEN', order_id: String(order.order) });
         byId('cart-done').classList.add('cart__done--paid');
         byId('pay-paid').hidden = false;
         byId('paid-whatsapp').href = 'https://wa.me/51901442670?text=' + encodeURIComponent(
@@ -1171,6 +1176,10 @@
         return body;
       });
     }).then(function (body) {
+      window.trenoTrack && window.trenoTrack('InitiateCheckout', {
+        content_ids: state.cart.map(function (l) { return l.id; }), content_type: 'product',
+        num_items: state.cart.reduce(function (n, l) { return n + l.qty; }, 0), value: body.total, currency: 'PEN'
+      });
       form.reset();
       byId('done-order').textContent = '#' + body.order;
       byId('done-total').textContent = money(body.total);
