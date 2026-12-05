@@ -194,28 +194,66 @@ def product_card(p):
     return "\n".join(lines)
 
 
+CATEGORY_HEADER = "🏋️ *¿Qué tipo de producto buscas?*"
+CATEGORY_ICONS = {"pesas": "🏋️", "resistencia": "🟢", "funcional": "🤸", "accesorios": "🎒", "cardio": "🏃",
+                  "yoga": "🧘", "box": "🥊", "packs": "🎁"}
+MAX_COMPACT_PRODUCTS = 10
+
+
+def categories(products):
+    """Categories with stock, in catalog order, packs last (they have their own option)."""
+    order = []
+    for p in products:
+        if p["cat"] not in order:
+            order.append(p["cat"])
+    return sorted(order, key=lambda cat: fold(cat) == "packs")
+
+
+def product_line(p):
+    prefix = "desde " if p.get("variants") and p.get("priceFrom") else ""
+    return f"• *{p['name']}*: {prefix}{money(p['price'])}\n  {SITE_URL}/producto/{p['id']}"
+
+
 def products_answer(found):
-    shown = found[:MAX_PRODUCTS_SHOWN]
-    parts = [product_card(p) for p in shown]
-    more = "" if len(found) <= len(shown) else f"\n\nTenemos {len(found) - len(shown)} opción(es) más en {SITE_URL}"
-    return "\n\n".join(parts) + more + "\n\nLos precios no incluyen delivery. " + FOOTER
+    if len(found) <= MAX_PRODUCTS_SHOWN:
+        body = "\n\n".join(product_card(p) for p in found)
+    else:
+        shown = found[:MAX_COMPACT_PRODUCTS]
+        body = "\n".join(product_line(p) for p in shown)
+        if len(found) > len(shown):
+            body += f"\n\nTenemos {len(found) - len(shown)} opción(es) más en {SITE_URL}"
+    return body + "\n\nLos precios no incluyen delivery. " + FOOTER
 
 
 def catalog_answer(products):
+    """First step of option 1: the customer picks a category instead of getting the whole catalog."""
     if not products:
         return "Ahora mismo estamos reponiendo stock. Escribe *6* para hablar con una persona."
-    by_cat = {}
-    for p in products:
-        by_cat.setdefault(p["cat"], []).append(p)
-    lines = ["🏋️ *Productos en stock*"]
-    for cat, items in by_cat.items():
-        lines.append(f"\n*{cat}*")
-        for p in items:
-            prefix = "desde " if p.get("variants") and p.get("priceFrom") else ""
-            lines.append(f"• {p['name']}: {prefix}{money(p['price'])}")
-    lines.append("\nEscribe el nombre de un producto para ver colores y el enlace, "
-                 f"o compra en {SITE_URL}")
+    lines = [CATEGORY_HEADER, "Escribe el número:\n"]
+    for number, cat in enumerate(categories(products), start=1):
+        count = sum(1 for p in products if p["cat"] == cat)
+        icon = CATEGORY_ICONS.get(fold(cat), "•")
+        lines.append(f"{number}. {icon} {cat} ({count})")
+    lines.append("\n0. Volver al menú")
     return "\n".join(lines)
+
+
+def category_answer(cat, products):
+    items = [p for p in products if p["cat"] == cat]
+    icon = CATEGORY_ICONS.get(fold(cat), "•")
+    lines = [f"{icon} *{cat}*\n"] + [product_line(p) for p in items]
+    lines.append("\nEscribe el nombre de un producto para ver opciones y colores.")
+    lines.append("Escribe *1* para ver otra categoría o *menú* para volver.")
+    lines.append("Los precios no incluyen delivery.")
+    return "\n".join(lines)
+
+
+def category_named(clean, products):
+    """The category the customer named, if the message is just a category name ("pesas", "ver cardio")."""
+    words = [singular(w) for w in clean.split() if w not in ("ver", "categoria", "de", "los", "las", "quiero")]
+    if len(words) != 1:
+        return None
+    return next((cat for cat in categories(products) if singular(fold(cat)) == words[0]), None)
 
 
 def packs_answer(products):
@@ -235,6 +273,16 @@ def answer_for(text, products, last_reply=""):
     clean = fold(text)
     if not clean:
         return MENU, False
+    if last_reply.startswith(CATEGORY_HEADER) and clean.isdigit():
+        if clean == "0":
+            return MENU, False
+        cats = categories(products)
+        if 1 <= int(clean) <= len(cats):
+            return category_answer(cats[int(clean) - 1], products), False
+        return catalog_answer(products), False
+    named = category_named(clean, products)
+    if named:
+        return category_answer(named, products), False
     if clean in MENU_NUMBERS:
         topic = MENU_NUMBERS[clean]
     elif has_phrase(clean, HANDOFF_PHRASES):
