@@ -35,7 +35,7 @@ MENU = (
     "1️⃣ Productos y precios\n"
     "2️⃣ Descuentos\n"
     "3️⃣ Formas de pago\n"
-    "4️⃣ Delivery, envíos y recojo en tienda\n"
+    "4️⃣ Delivery y recojo\n"
     "5️⃣ Hablar con una persona\n\n"
     "También puedes escribir el producto que buscas, por ejemplo: *chaleco*, *kettlebell* o *bandas*.\n"
     f"🛒 Tienda: {SITE_URL}"
