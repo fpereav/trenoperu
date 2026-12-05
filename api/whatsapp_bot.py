@@ -12,6 +12,7 @@ import re
 import sys
 import traceback
 import unicodedata
+import urllib.error
 import urllib.request
 
 SITE_URL = os.environ.get("SITE_URL", "https://trenoperu.vercel.app").rstrip("/")
@@ -363,8 +364,13 @@ def send_whatsapp(to, body):
         },
         method="POST",
     )
-    with urllib.request.urlopen(request, timeout=15) as response:
-        response.read()
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            response.read()
+    except urllib.error.HTTPError as error:
+        # Meta's error body says why it refused (bad token, wrong number ID, recipient...); it holds no secrets.
+        print(f"whatsapp: send failed {error.code}: {error.read()[:1000]!r}")
+        raise
 
 
 # ---------- message handling ----------
