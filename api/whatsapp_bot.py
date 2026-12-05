@@ -24,6 +24,8 @@ MAX_PRODUCTS_SHOWN = 4
 MESSAGES_PER_PHONE_PER_HOUR = 20
 HANDOFF_HOURS = 12
 PHONE_RE = re.compile(r"^[0-9]{6,20}$")
+# Customers with a WhatsApp username come without a phone: Meta gives a business-scoped user ID instead.
+USER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{5,127}$")
 MEDIA_KINDS = ("image", "document", "audio", "video", "location", "contacts")
 
 # ---------- texts ----------
@@ -391,14 +393,14 @@ def prune(conn):
 
 # ---------- WhatsApp sending ----------
 
-def send_whatsapp(to, body):
+def post_message(address_field, to, body):
     phone_id = os.environ["WHATSAPP_PHONE_NUMBER_ID"].strip()
     request = urllib.request.Request(
         f"https://graph.facebook.com/{GRAPH_VERSION}/{phone_id}/messages",
         data=json.dumps({
             "messaging_product": "whatsapp",
             "recipient_type": "individual",
-            "to": to,
+            address_field: to,
             "type": "text",
             "text": {"preview_url": True, "body": body[:4000]},
         }).encode(),
@@ -408,13 +410,24 @@ def send_whatsapp(to, body):
         },
         method="POST",
     )
-    try:
-        with urllib.request.urlopen(request, timeout=15) as response:
-            response.read()
-    except urllib.error.HTTPError as error:
-        # Meta's error body says why it refused (bad token, wrong number ID, recipient...); it holds no secrets.
-        print(f"whatsapp: send failed {error.code}: {error.read()[:1000]!r}")
-        raise
+    with urllib.request.urlopen(request, timeout=15) as response:
+        response.read()
+
+
+def send_whatsapp(to, body):
+    # A phone number goes in "to"; a username customer's user ID goes in "recipient" ("to" as a fallback).
+    fields = ("to",) if PHONE_RE.match(to) else ("recipient", "to")
+    for i, field in enumerate(fields):
+        try:
+            post_message(field, to, body)
+            if i:
+                print(f"whatsapp: sent to user ID using '{field}'")
+            return
+        except urllib.error.HTTPError as error:
+            # Meta's error body says why it refused (bad token, wrong number ID, recipient...); it holds no secrets.
+            print(f"whatsapp: send with '{field}' failed {error.code}: {error.read()[:1000]!r}")
+            if i == len(fields) - 1 or error.code != 400:
+                raise
 
 
 # ---------- message handling ----------
@@ -456,14 +469,14 @@ def handle_webhook(payload, connect, products_loader, send=None):
                          if value.get(k)]
                 print(f"whatsapp: webhook field {change.get('field')} with {kinds}")
                 for echo in value.get("message_echoes") or []:
-                    to = str(echo.get("to", ""))
-                    if PHONE_RE.match(to):
+                    to = str(echo.get("to") or echo.get("to_user_id") or "")
+                    if PHONE_RE.match(to) or USER_ID_RE.match(to):
                         print(f"whatsapp: owner replied to …{to[-4:]} from the app, bot steps aside")
                         hand_off(conn, to, "respondió el dueño desde la app")
                 for message in value.get("messages") or []:
-                    phone = str(message.get("from", ""))
+                    phone = str(message.get("from") or message.get("from_user_id") or "")
                     wa_id = str(message.get("id", ""))[:200]
-                    if not PHONE_RE.match(phone) or not wa_id:
+                    if not (PHONE_RE.match(phone) or USER_ID_RE.match(phone)) or not wa_id:
                         # Shape only (letters/digits pattern), never the value itself.
                         shape = re.sub(r"[0-9]", "9", re.sub(r"[A-Za-z]", "a", phone))[:40]
                         contact_keys = sorted({k for c in value.get("contacts") or [] for k in c})
