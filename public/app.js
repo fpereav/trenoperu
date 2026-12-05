@@ -1034,69 +1034,87 @@
     box.hidden = !text;
   }
 
+  function showPayTab(which) {
+    ['yape', 'card'].forEach(function (name) {
+      var tab = byId('tab-' + name);
+      var on = name === which;
+      tab.classList.toggle('is-active', on);
+      tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      byId('pay-' + name).hidden = !on;
+    });
+  }
+
+  var payOrder = null;
+  var payConfig = null;
+
   function setupCardPayment(order) {
+    payOrder = order;
     var done = byId('cart-done');
     done.classList.remove('cart__done--paid');
     byId('pay-paid').hidden = true;
     byId('card-pay').hidden = true;
-    byId('card-link').hidden = false;
-    byId('card-link-note').hidden = false;
+    byId('card-fallback').hidden = false;
     cardStatus('');
     if (cardBrick) { try { cardBrick.unmount(); } catch (e) { /* already gone */ } cardBrick = null; }
-    if (!order.payKey) return;
+    showPayTab('yape');
+    payConfig = fetch('/api/pay/config').then(function (r) { return r.json(); }).catch(function () { return {}; });
+  }
 
-    fetch('/api/pay/config').then(function (r) { return r.json(); }).then(function (config) {
-      if (!config.publicKey) return;
+  function openCardTab() {
+    showPayTab('card');
+    var order = payOrder;
+    if (!order || !order.payKey || cardBrick || !payConfig) return;
+    payConfig.then(function (config) {
+      if (!config.publicKey || cardBrick || order !== payOrder) return;
+      byId('card-fallback').hidden = true;
+      byId('card-pay').hidden = false;
+      cardBrick = 'loading';
       return loadMercadoPago().then(function () {
-        byId('card-pay').hidden = false;
-        byId('card-link').hidden = true;
-        byId('card-link-note').hidden = true;
         var mp = new window.MercadoPago(config.publicKey, { locale: 'es-PE' });
         return mp.bricks().create('cardPayment', 'card-brick', {
           initialization: { amount: order.total },
           customization: {
-            visual: { style: { theme: 'default', customVariables: { baseColor: ACCENT } } },
+            visual: { hideFormTitle: true, style: { theme: 'default', customVariables: { baseColor: ACCENT } } },
             paymentMethods: { maxInstallments: 12 }
           },
           callbacks: {
             onReady: function () {},
             onError: function (error) { if (window.console) console.warn('mp brick', error); },
-            onSubmit: function (form) {
-              cardStatus('');
-              return fetch('/api/orders/' + order.order + '/pay', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ key: order.payKey, form: form })
-              }).then(function (response) {
-                return response.json().then(function (body) {
-                  if (!response.ok) throw new Error(body.error || 'No pudimos completar el pago.');
-                  return body;
-                });
-              }).then(function (result) {
-                if (result.status === 'approved') {
-                  done.classList.add('cart__done--paid');
-                  byId('pay-paid').hidden = false;
-                  byId('card-pay').hidden = true;
-                  byId('done-whatsapp').href = 'https://wa.me/51901442670?text=' + encodeURIComponent(
-                    'Hola, pagué con tarjeta mi pedido #' + order.order + '. ¿Coordinamos la entrega?');
-                  byId('done-whatsapp').textContent = 'Coordinar entrega por WhatsApp';
-                  cardStatus('');
-                } else {
-                  cardStatus(result.message, result.status !== 'rejected');
-                  if (result.status === 'rejected') throw new Error(result.message);
-                }
-              }).catch(function (error) {
-                cardStatus(error instanceof TypeError ? 'No pudimos conectarnos. Revisa tu internet e inténtalo de nuevo.' : error.message);
-                throw error;
-              });
-            }
+            onSubmit: function (form) { return payWithCard(order, form); }
           }
-        }).then(function (controller) { cardBrick = controller; });
-      });
+        });
+      }).then(function (controller) { cardBrick = controller; });
     }).catch(function () {
+      cardBrick = null;
       byId('card-pay').hidden = true;
-      byId('card-link').hidden = false;
-      byId('card-link-note').hidden = false;
+      byId('card-fallback').hidden = false;
+    });
+  }
+
+  function payWithCard(order, form) {
+    cardStatus('');
+    return fetch('/api/orders/' + order.order + '/pay', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ key: order.payKey, form: form })
+    }).then(function (response) {
+      return response.json().then(function (body) {
+        if (!response.ok) throw new Error(body.error || 'No pudimos completar el pago.');
+        return body;
+      });
+    }).then(function (result) {
+      if (result.status === 'approved') {
+        byId('cart-done').classList.add('cart__done--paid');
+        byId('pay-paid').hidden = false;
+        byId('paid-whatsapp').href = 'https://wa.me/51901442670?text=' + encodeURIComponent(
+          'Hola, pagué con tarjeta mi pedido #' + order.order + '. ¿Coordinamos la entrega?');
+      } else {
+        cardStatus(result.message, result.status !== 'rejected');
+        if (result.status === 'rejected') throw new Error(result.message);
+      }
+    }).catch(function (error) {
+      cardStatus(error instanceof TypeError ? 'No pudimos conectarnos. Revisa tu internet e inténtalo de nuevo.' : error.message);
+      throw error;
     });
   }
 
@@ -1267,6 +1285,8 @@
       showSlide(heroIndex + 1);
     }, 1000);
     byId('checkout').addEventListener('submit', submitOrder);
+    byId('tab-yape').addEventListener('click', function () { showPayTab('yape'); });
+    byId('tab-card').addEventListener('click', openCardTab);
     byId('cart-continue').addEventListener('click', function () {
       setState({ cartStep: 'details' });
       byId('cart').scrollTop = 0;

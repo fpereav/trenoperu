@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="stylesheet" href="styles.css?v=13">
+<link rel="stylesheet" href="styles.css?v=14">
 </head>
 <body>
   <div class="promo-bar">Delivery a todo el Perú · Pedidos al 901 442 670</div>
@@ -335,27 +335,35 @@
       <h2 id="cart-title" class="display">Tu carrito</h2>
       <button id="cart-close" class="link-button" type="button">Cerrar</button>
     </div>
-    <div id="cart-done" class="cart__done" role="status" hidden>
-      <h3 class="pay__title">Paga para confirmar tu pedido</h3>
-      <p id="pay-paid" class="pay__paid" hidden>¡Pago recibido! Ya estamos preparando tu pedido. Te escribiremos por WhatsApp para coordinar la entrega.</p>
-      <p class="pay__summary">Pedido <strong id="done-order"></strong> · Total: <strong id="done-total"></strong></p>
-      <img class="pay__qr" src="assets/img/yape-qr.jpg" width="1320" height="1944" alt="Código QR de Yape a nombre de Fernando Perea Villa">
-      <a class="button button--outline pay__action" href="assets/img/yape-qr.jpg" download="yape-treno.jpg">Descargar QR</a>
-      <ol class="pay__steps">
-        <li>Abre Yape o Plin y escanea este QR, o paga al 957 503 022 (Fernando Perea).</li>
-        <li>Paga el total de tu pedido.</li>
-        <li>Envíanos la constancia por WhatsApp con tu número de pedido.</li>
-      </ol>
-      <div id="card-pay" class="pay__cardbox" hidden>
-        <h4 class="pay__subtitle">¿Prefieres tarjeta? Paga aquí mismo</h4>
-        <p class="pay__card">Crédito o débito, con la seguridad de Mercado Pago. Tus datos de tarjeta no pasan por TRENO.</p>
-        <div id="card-brick"></div>
+    <div id="cart-done" class="cart__done pay" role="status" hidden>
+      <p class="pay__summary"><span>Pedido <strong id="done-order"></strong></span><strong id="done-total" class="pay__amount"></strong></p>
+      <div id="pay-paid" class="pay__paid" hidden>
+        <p>¡Pago recibido! Ya estamos preparando tu pedido.</p>
+        <a id="paid-whatsapp" class="button pay__action" href="https://wa.me/51901442670">Coordinar entrega por WhatsApp</a>
       </div>
-      <p id="card-status" class="pay__status" role="alert" hidden></p>
-      <p id="card-link-note" class="pay__card">¿Prefieres tarjeta de crédito o débito? Ingresa el total de tu pedido en nuestro link de Mercado Pago.</p>
-      <a id="card-link" class="button button--outline pay__action" href="https://link.mercadopago.com.pe/trenoperu" target="_blank" rel="noopener">Pagar con tarjeta</a>
-      <a id="done-whatsapp" class="button pay__action" href="https://wa.me/51901442670">Enviar constancia por WhatsApp</a>
-      <p class="checkout__note">El total no incluye delivery; te confirmamos ese costo por WhatsApp. Si estás en el celular, descarga el QR para usarlo en Yape o Plin, o llámanos al 901 442 670.</p>
+      <div id="pay-choose" class="pay__choose">
+        <p class="pay__title">¿Cómo quieres pagar?</p>
+        <div class="pay__tabs" role="tablist" aria-label="Medio de pago">
+          <button id="tab-yape" class="pay__tab is-active" type="button" role="tab" aria-selected="true" aria-controls="pay-yape">Yape o Plin</button>
+          <button id="tab-card" class="pay__tab" type="button" role="tab" aria-selected="false" aria-controls="pay-card">Tarjeta</button>
+        </div>
+      </div>
+      <div id="pay-yape" class="pay__panel" role="tabpanel" aria-labelledby="tab-yape">
+        <img class="pay__qr" src="assets/img/yape-qr.jpg" width="1320" height="1944" alt="Código QR de Yape a nombre de Fernando Perea Villa">
+        <p class="pay__hint">Escanea el QR o yapea al <strong>957&nbsp;503&nbsp;022</strong> (Fernando Perea). Luego envíanos la constancia por WhatsApp.</p>
+        <a id="done-whatsapp" class="button pay__action" href="https://wa.me/51901442670">Enviar constancia</a>
+        <a class="pay__link" href="assets/img/yape-qr.jpg" download="yape-treno.jpg">Descargar QR</a>
+      </div>
+      <div id="pay-card" class="pay__panel" role="tabpanel" aria-labelledby="tab-card" hidden>
+        <div id="card-pay" hidden><div id="card-brick"></div></div>
+        <p id="card-status" class="pay__status" role="alert" hidden></p>
+        <div id="card-fallback">
+          <p id="card-link-note" class="pay__hint">Paga con tarjeta de crédito o débito en nuestro link de Mercado Pago. Ingresa el total de tu pedido.</p>
+          <a id="card-link" class="button pay__action" href="https://link.mercadopago.com.pe/trenoperu" target="_blank" rel="noopener">Pagar con tarjeta</a>
+        </div>
+        <p class="pay__secure">Pago seguro con Mercado Pago. Tus datos de tarjeta no pasan por TRENO.</p>
+      </div>
+      <p class="pay__note">El delivery se coordina aparte por WhatsApp.</p>
     </div>
     <p id="cart-empty" class="cart__empty">Tu carrito está vacío.</p>
     <ul id="cart-lines" class="cart__lines"></ul>
@@ -381,6 +389,6 @@
   </dialog>
 
   <script src="photos.js?v=10"></script>
-  <script src="app.js?v=16"></script>
+  <script src="app.js?v=17"></script>
 </body>
 </html>

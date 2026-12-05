@@ -425,12 +425,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .cart__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .cart__head .display { font-size: 32px; }
 .cart__done { margin-top: 16px; padding: 16px; border-radius: 4px; background: #FFE4EB; }
-.pay__title { margin: 0 0 4px; font-size: 18px; font-weight: 700; line-height: 1.3; }
-.pay__summary { margin: 0 0 12px; font-size: 15px; }
-.pay__qr { display: block; width: min(280px, 100%); height: auto; margin: 0 auto 12px; border-radius: 8px; }
-.pay__action { display: flex; width: 100%; margin-bottom: 8px; }
-.pay__steps { margin: 12px 0; padding-left: 20px; font-size: 14px; }
-.pay__card { margin: 12px 0 8px; font-size: 14px; }
 .cart__empty { margin: 24px 0; color: #444444; }
 .cart__lines { margin: 8px 0 0; padding: 0; list-style: none; }
 .cart-line { display: flex; flex-direction: column; gap: 8px; padding-block: 14px; border-bottom: 1px solid var(--line); }
@@ -541,10 +535,25 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .claim-sheet { border: 0; padding: 0; }
 }
 
-.pay__cardbox { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,.1); }
-.pay__subtitle { margin: 0 0 4px; font-size: 16px; }
+
+
+/* Payment screen: one method at a time (Yape/Plin or card). */
+.pay__summary { display: flex; justify-content: space-between; align-items: baseline; margin: 0 0 14px; font-size: 15px; }
+.pay__amount { font-size: 20px; }
+.pay__title { margin: 0 0 8px; font-size: 16px; font-weight: 700; }
+.pay__tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 10px; background: #ffffff; }
+.pay__tab { min-height: 44px; border: 0; border-radius: 8px; background: transparent; color: #333333; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.pay__tab.is-active { background: #111111; color: #ffffff; }
+.pay__panel { margin-top: 14px; }
+.pay__qr { display: block; width: min(170px, 60%); height: auto; margin: 0 auto 10px; border-radius: 8px; }
+.pay__hint { margin: 0 0 12px; font-size: 14px; text-align: center; }
+.pay__action { display: flex; justify-content: center; width: 100%; margin-bottom: 8px; text-align: center; }
+.pay__link { display: block; margin: 4px 0 0; font-size: 14px; text-align: center; color: inherit; }
+.pay__secure { margin: 10px 0 0; color: #555555; font-size: 12px; text-align: center; }
+.pay__note { margin: 14px 0 0; color: #555555; font-size: 12px; text-align: center; }
 .pay__status { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff1f4; font-size: 14px; }
 .pay__status--ok { background: #e9f9ef; }
-.pay__paid { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #e9f9ef; font-weight: 600; }
-.cart__done--paid .pay__qr, .cart__done--paid .pay__steps, .cart__done--paid .pay__action:not(#done-whatsapp), .cart__done--paid #card-link-note, .cart__done--paid .pay__title, .cart__done--paid .checkout__note { display: none; }
-
+.pay__paid { padding: 12px; border-radius: 10px; background: #e9f9ef; font-weight: 600; }
+.pay__paid p { margin: 0 0 10px; }
+.cart__done--paid .pay__choose, .cart__done--paid .pay__panel { display: none; }
+#card-brick { margin: 0 -8px; }
