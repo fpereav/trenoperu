@@ -229,9 +229,8 @@ def catalog_answer(products):
         return "Ahora mismo estamos reponiendo stock. Escribe *5* para hablar con una persona."
     lines = [CATEGORY_HEADER, "Escribe el número:\n"]
     for number, cat in enumerate(categories(products), start=1):
-        count = sum(1 for p in products if p["cat"] == cat)
         icon = CATEGORY_ICONS.get(fold(cat), "•")
-        lines.append(f"{number}. {icon} {cat} ({count})")
+        lines.append(f"{number}. {icon} {cat}")
     lines.append("\n0. Volver al menú")
     return "\n".join(lines)
 
