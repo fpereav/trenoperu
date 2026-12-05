@@ -539,3 +539,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .site-header, .site-footer, .claim-sheet__actions, .legal > p:last-child { display: none; }
   .claim-sheet { border: 0; padding: 0; }
 }
+
+.pay__cardbox { margin: 18px 0 8px; padding-top: 14px; border-top: 1px solid rgba(0,0,0,.1); }
+.pay__subtitle { margin: 0 0 4px; font-size: 16px; }
+.pay__status { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff1f4; font-size: 14px; }
+.pay__status--ok { background: #e9f9ef; }
+.pay__paid { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #e9f9ef; font-weight: 600; }
+.cart__done--paid .pay__qr, .cart__done--paid .pay__steps, .cart__done--paid .pay__action:not(#done-whatsapp), .cart__done--paid #card-link-note, .cart__done--paid .pay__title { display: none; }

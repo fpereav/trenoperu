@@ -586,3 +586,7 @@ CREATE TABLE IF NOT EXISTS complaints (
 
 CREATE INDEX IF NOT EXISTS complaints_created_at_idx ON complaints (created_at DESC);
 CREATE INDEX IF NOT EXISTS complaints_ip_hash_idx ON complaints (ip_hash, created_at);
+
+-- Card payments made on the site through Mercado Pago (Card Payment Brick).
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS mp_payment_id text NOT NULL DEFAULT '';
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at timestamptz;

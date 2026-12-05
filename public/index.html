@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
   <div class="promo-bar">Delivery a todo el Perú · Pedidos al 901 442 670</div>
@@ -337,6 +337,7 @@
     </div>
     <div id="cart-done" class="cart__done" role="status" hidden>
       <h3 class="pay__title">Paga para confirmar tu pedido</h3>
+      <p id="pay-paid" class="pay__paid" hidden>¡Pago recibido! Ya estamos preparando tu pedido. Te escribiremos por WhatsApp para coordinar la entrega.</p>
       <p class="pay__summary">Pedido <strong id="done-order"></strong> · Total: <strong id="done-total"></strong></p>
       <img class="pay__qr" src="assets/img/yape-qr.jpg" width="1320" height="1944" alt="Código QR de Yape a nombre de Fernando Perea Villa">
       <a class="button button--outline pay__action" href="assets/img/yape-qr.jpg" download="yape-treno.jpg">Descargar QR</a>
@@ -345,8 +346,14 @@
         <li>Paga el total de tu pedido.</li>
         <li>Envíanos la constancia por WhatsApp con tu número de pedido.</li>
       </ol>
-      <p class="pay__card">¿Prefieres tarjeta de crédito o débito? Ingresa el total de tu pedido en nuestro link de Mercado Pago.</p>
-      <a class="button button--outline pay__action" href="https://link.mercadopago.com.pe/trenoperu" target="_blank" rel="noopener">Pagar con tarjeta</a>
+      <div id="card-pay" class="pay__cardbox" hidden>
+        <h4 class="pay__subtitle">¿Prefieres tarjeta? Paga aquí mismo</h4>
+        <p class="pay__card">Crédito o débito, con la seguridad de Mercado Pago. Tus datos de tarjeta no pasan por TRENO.</p>
+        <div id="card-brick"></div>
+      </div>
+      <p id="card-status" class="pay__status" role="alert" hidden></p>
+      <p id="card-link-note" class="pay__card">¿Prefieres tarjeta de crédito o débito? Ingresa el total de tu pedido en nuestro link de Mercado Pago.</p>
+      <a id="card-link" class="button button--outline pay__action" href="https://link.mercadopago.com.pe/trenoperu" target="_blank" rel="noopener">Pagar con tarjeta</a>
       <a id="done-whatsapp" class="button pay__action" href="https://wa.me/51901442670">Enviar constancia por WhatsApp</a>
       <p class="checkout__note">El total no incluye delivery; te confirmamos ese costo por WhatsApp. Si estás en el celular, descarga el QR para usarlo en Yape o Plin, o llámanos al 901 442 670.</p>
     </div>
@@ -374,6 +381,6 @@
   </dialog>
 
   <script src="photos.js?v=10"></script>
-  <script src="app.js?v=14"></script>
+  <script src="app.js?v=15"></script>
 </body>
 </html>
