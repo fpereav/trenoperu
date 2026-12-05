@@ -557,3 +557,11 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pay__paid p { margin: 0 0 10px; }
 .cart__done--paid .pay__choose, .cart__done--paid .pay__panel { display: none; }
 #card-brick { margin: 0 -8px; }
+
+/* Payment link: product summary on the details step; card tab shown first. */
+.link-product { display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 8px; background: #FFE4EB; }
+.link-product__photo { width: 72px; height: 72px; flex: none; border-radius: 6px; object-fit: contain; background: #ffffff; }
+.link-product__name { font-weight: 700; }
+.link-product__details { color: #444444; font-size: 13px; }
+.link-product__total { margin-top: 4px; font-size: 20px; font-weight: 700; }
+.pay--card-first #tab-card { order: -1; }

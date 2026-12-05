@@ -161,6 +161,7 @@
     var cart = state.cart.slice();
     byId('cart-done').hidden = true;
     state.cartStep = 'items';
+    state.fromLink = false;
     var line = cart.find(function (l) {
       return l.id === p.id && l.color === color && (l.variant || null) === (variant ? variant.id : null);
     });
@@ -994,6 +995,30 @@
     byId('cart-title').textContent = askingDetails ? 'Tus datos' : showingPayment ? 'Tu pedido' : 'Tu carrito';
     byId('cart-total').textContent = money(total);
     byId('checkout-total').textContent = money(total);
+
+    // Opened from a payment link: show what they are paying for, with photo.
+    var linkMode = askingDetails && state.fromLink && lines.length === 1;
+    var summary = byId('checkout-product');
+    summary.hidden = !linkMode;
+    byId('checkout-back').hidden = linkMode;
+    byId('checkout-total-row').hidden = linkMode;
+    byId('checkout-intro').textContent = linkMode
+      ? 'Completa tus datos y continúa para pagar con tarjeta, Yape o Plin. El costo de delivery se coordina aparte.'
+      : 'Completa tus datos y confirma. Luego verás el QR para pagar con Yape o Plin, o paga con tarjeta ahí mismo. El costo de delivery se coordina aparte.';
+    byId('checkout-submit').textContent = linkMode ? 'Continuar al pago' : 'Confirmar e ir a pagar';
+    if (linkMode) {
+      var entry = lines[0];
+      var photo = el('img', 'link-product__photo');
+      photo.src = colorPhotos(entry.product, entry.line.color)[0] || fallbackPhoto(entry.product);
+      photo.alt = '';
+      var info = el('div', 'link-product__info');
+      info.appendChild(el('div', 'link-product__name', entry.product.name));
+      var details = [entry.variant ? entry.variant.label : '', COLORS[entry.line.color] ? COLORS[entry.line.color][0] : '',
+        entry.line.qty > 1 ? entry.line.qty + ' unidades' : ''].filter(Boolean).join(' · ');
+      if (details) info.appendChild(el('div', 'link-product__details', details));
+      info.appendChild(el('div', 'link-product__total', money(total)));
+      fill(summary, [photo, info]);
+    }
   }
 
   function render() {
@@ -1047,8 +1072,9 @@
   var payOrder = null;
   var payConfig = null;
 
-  function setupCardPayment(order) {
+  function setupCardPayment(order, cardFirst) {
     payOrder = order;
+    byId('cart-done').classList.toggle('pay--card-first', !!cardFirst);
     var done = byId('cart-done');
     done.classList.remove('cart__done--paid');
     byId('pay-paid').hidden = true;
@@ -1058,6 +1084,7 @@
     if (cardBrick) { try { cardBrick.unmount(); } catch (e) { /* already gone */ } cardBrick = null; }
     showPayTab('yape');
     payConfig = fetch('/api/pay/config').then(function (r) { return r.json(); }).catch(function () { return {}; });
+    if (cardFirst) openCardTab();
   }
 
   function openCardTab() {
@@ -1151,7 +1178,8 @@
         'Hola, pagué mi pedido #' + body.order + ' por ' + money(body.total) + '. Adjunto mi constancia.'
       );
       byId('cart-done').hidden = false;
-      setupCardPayment(body);
+      setupCardPayment(body, state.fromLink);
+      state.fromLink = false;
       state.cartStep = 'items';
       setCart([]);
       loadProducts();
@@ -1161,7 +1189,7 @@
       loadProducts();
     }).finally(function () {
       submit.disabled = false;
-      submit.textContent = 'Confirmar e ir a pagar';
+      submit.textContent = state.fromLink ? 'Continuar al pago' : 'Confirmar e ir a pagar';
     });
   }
 
@@ -1199,6 +1227,7 @@
     if (variant) line.variant = variant.id;
     byId('cart-done').hidden = true;
     state.cartStep = 'details';
+    state.fromLink = true;
     setCart([line]);
     openCart();
   }

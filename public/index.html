@@ -17,7 +17,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,800&amp;family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
 <link rel="icon" type="image/png" href="assets/img/favicon.png">
-<link rel="stylesheet" href="styles.css?v=14">
+<link rel="stylesheet" href="styles.css?v=15">
 </head>
 <body>
   <div class="promo-bar">Delivery a todo el Perú · Pedidos al 901 442 670</div>
@@ -375,9 +375,10 @@
     </div>
     <form id="checkout" class="checkout" hidden>
       <button id="checkout-back" class="link-button checkout__back" type="button">← Volver al carrito</button>
+      <div id="checkout-product" class="link-product" hidden></div>
       <h3 class="checkout__title">Tus datos de entrega</h3>
-      <div class="checkout__total"><span>Total</span><span id="checkout-total"></span></div>
-      <p class="checkout__note">Completa tus datos y confirma. Luego verás el QR para pagar con Yape o Plin, o paga con tarjeta ahí mismo. El costo de delivery se coordina aparte.</p>
+      <div id="checkout-total-row" class="checkout__total"><span>Total</span><span id="checkout-total"></span></div>
+      <p id="checkout-intro" class="checkout__note">Completa tus datos y confirma. Luego verás el QR para pagar con Yape o Plin, o paga con tarjeta ahí mismo. El costo de delivery se coordina aparte.</p>
       <label class="field">Nombre completo<input name="name" required maxlength="120" autocomplete="name"></label>
       <label class="field">Teléfono<input name="phone" type="tel" required maxlength="20" autocomplete="tel"></label>
       <label class="field">Dirección<input name="address" required maxlength="240" autocomplete="street-address"></label>
@@ -389,6 +390,6 @@
   </dialog>
 
   <script src="photos.js?v=10"></script>
-  <script src="app.js?v=18"></script>
+  <script src="app.js?v=19"></script>
 </body>
 </html>
