@@ -31,11 +31,10 @@ MEDIA_KINDS = ("image", "document", "audio", "video", "location", "contacts")
 MENU = (
     "¡Hola! 👋 Soy el asistente automático de *TRENO Perú*. Escribe el número de lo que necesitas:\n\n"
     "1️⃣ Productos y precios\n"
-    "2️⃣ Formas de pago\n"
-    "3️⃣ Delivery y envíos\n"
-    "4️⃣ Recojo en tienda\n"
-    "5️⃣ Packs\n"
-    "6️⃣ Hablar con una persona\n\n"
+    "2️⃣ Packs\n"
+    "3️⃣ Formas de pago\n"
+    "4️⃣ Delivery, envíos y recojo en tienda\n"
+    "5️⃣ Hablar con una persona\n\n"
     "También puedes escribir el producto que buscas, por ejemplo: *chaleco*, *kettlebell* o *bandas*.\n"
     f"🛒 Tienda: {SITE_URL}"
 )
@@ -46,18 +45,12 @@ PAYMENT = (
     "Después de pagar, envíanos por aquí la captura de tu pago junto con tu *número de pedido*."
 )
 DELIVERY = (
-    "🚚 *Delivery y envíos*\n\n"
-    "• *Lima:* el delivery lo hace una empresa externa. El costo depende de tu distrito y lo coordinamos por este WhatsApp.\n"
-    "• *Provincias:* enviamos por *Shalom*. Tarifas: shalom.com.pe/tarifas\n\n"
+    "🚚 *Delivery, envíos y recojo*\n\n"
+    "• *Delivery en Lima:* lo hace una empresa externa. El costo depende de tu distrito y lo coordinamos por este WhatsApp.\n"
+    "• *Provincias:* enviamos por *Shalom*. Tarifas: shalom.com.pe/tarifas\n"
+    "• *Recojo en tienda:* en *San Borja, Lima*. Te escribimos por aquí para coordinar la dirección exacta y la hora.\n\n"
     "Los precios de los productos no incluyen el delivery ni el envío. "
-    "Los pedidos con delivery se pagan con Yape o Plin."
-)
-PICKUP = (
-    "🏬 *Recojo en tienda*\n\n"
-    "Puedes recoger tu pedido en nuestra tienda en *San Borja, Lima*. "
-    "Ahí puedes pagar con Yape, Plin o efectivo.\n"
-    "Haz tu pedido en la web y te escribimos por aquí para coordinar la dirección exacta y la hora.\n"
-    f"🛒 {SITE_URL}"
+    "Delivery y envíos se pagan con Yape o Plin; en el recojo también aceptamos efectivo."
 )
 HOW_TO_BUY = (
     "🛒 *Cómo comprar*\n\n"
@@ -73,11 +66,11 @@ MEDIA_TEXT = (
 )
 FALLBACK = (
     "No encontré eso 🤔. Escribe el *número* de una opción o el nombre del producto:\n"
-    "1️⃣ Productos  2️⃣ Pagos  3️⃣ Delivery  4️⃣ Recojo  5️⃣ Packs  6️⃣ Hablar con una persona"
+    "1️⃣ Productos  2️⃣ Packs  3️⃣ Pagos  4️⃣ Delivery y recojo  5️⃣ Hablar con una persona"
 )
 NOT_AVAILABLE = (
     "Por ahora no tenemos ese producto disponible 😕. Escribe *1* para ver lo que tenemos en stock "
-    "o *6* para hablar con una persona."
+    "o *5* para hablar con una persona."
 )
 FOOTER = "Escribe *menú* para ver más opciones."
 
@@ -109,7 +102,7 @@ TOPICS = (
 )
 GREETINGS = ("hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "info", "informacion",
              "menu", "inicio", "ayuda", "hi", "hello", "alo", "consulta", "una consulta")
-MENU_NUMBERS = {"1": "catalog", "2": "payment", "3": "delivery", "4": "pickup", "5": "packs", "6": "human"}
+MENU_NUMBERS = {"1": "catalog", "2": "packs", "3": "payment", "4": "delivery", "5": "human"}
 
 # Customer word -> words to look for in product names and categories.
 SYNONYMS = {
@@ -201,12 +194,12 @@ MAX_COMPACT_PRODUCTS = 10
 
 
 def categories(products):
-    """Categories with stock, in catalog order, packs last (they have their own option)."""
+    """Categories with stock, in catalog order, packs first."""
     order = []
     for p in products:
         if p["cat"] not in order:
             order.append(p["cat"])
-    return sorted(order, key=lambda cat: fold(cat) == "packs")
+    return sorted(order, key=lambda cat: fold(cat) != "packs")
 
 
 def product_line(p):
@@ -228,7 +221,7 @@ def products_answer(found):
 def catalog_answer(products):
     """First step of option 1: the customer picks a category instead of getting the whole catalog."""
     if not products:
-        return "Ahora mismo estamos reponiendo stock. Escribe *6* para hablar con una persona."
+        return "Ahora mismo estamos reponiendo stock. Escribe *5* para hablar con una persona."
     lines = [CATEGORY_HEADER, "Escribe el número:\n"]
     for number, cat in enumerate(categories(products), start=1):
         count = sum(1 for p in products if p["cat"] == cat)
@@ -260,7 +253,7 @@ def packs_answer(products):
     packs = [p for p in products if fold(p["cat"]) == "packs"]
     lines = ["🎁 *Packs*"]
     for p in packs:
-        lines.append(f"• {p['name']}: {money(p['price'])}\n  {SITE_URL}/producto/{p['id']}")
+        lines.append(product_line(p))
     if not packs:
         lines.append("Ahora mismo no tenemos packs armados en stock.")
     lines.append("\nTambién *armamos packs a pedido*: dinos qué productos quieres combinar "
@@ -305,7 +298,7 @@ def answer_for(text, products, last_reply=""):
     if topic == "delivery":
         return DELIVERY, False
     if topic == "pickup":
-        return PICKUP, False
+        return DELIVERY, False
     if topic == "packs":
         return packs_answer(products), False
     if topic == "buy":
