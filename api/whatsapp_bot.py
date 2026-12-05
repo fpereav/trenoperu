@@ -57,10 +57,10 @@ DELIVERY = (
 )
 HOW_TO_BUY = (
     "🛒 *Cómo comprar*\n\n"
-    f"1. Entra a {SITE_URL} y agrega tus productos al carrito.\n"
-    "2. Elige delivery o recojo en tienda y confirma tu pedido.\n"
-    "3. Paga con Yape o Plin al *957 503 022* a nombre de *Fernando Perea* (o con el QR que aparece), o con tarjeta en link.mercadopago.com.pe/trenoperu ingresando el total de tu pedido. En recojo también aceptamos efectivo.\n"
-    "4. Envíanos por aquí la captura de tu pago con tu *número de pedido*."
+    f"1️⃣ Entra a {SITE_URL} y agrega tus productos al carrito.\n"
+    "2️⃣ Elige delivery o recojo en tienda y confirma tu pedido.\n"
+    "3️⃣ Paga con Yape o Plin al *957 503 022* a nombre de *Fernando Perea* (o con el QR que aparece), o con tarjeta en link.mercadopago.com.pe/trenoperu ingresando el total de tu pedido. En recojo también aceptamos efectivo.\n"
+    "4️⃣ Envíanos por aquí la captura de tu pago con tu *número de pedido*."
 )
 HANDOFF_TEXT = "Listo 🙌 Una persona del equipo de TRENO te responderá por aquí lo antes posible."
 MEDIA_TEXT = (
@@ -223,6 +223,13 @@ def products_answer(found):
     return body + "\n\nLos precios no incluyen delivery. " + FOOTER
 
 
+def keycap(number):
+    """1 -> 1️⃣, 10 -> 🔟, 12 -> 1️⃣2️⃣"""
+    if number == 10:
+        return "🔟"
+    return "".join(d + "\ufe0f\u20e3" for d in str(number))
+
+
 def catalog_answer(products):
     """First step of option 1: the customer picks a category instead of getting the whole catalog."""
     if not products:
@@ -230,8 +237,8 @@ def catalog_answer(products):
     lines = [CATEGORY_HEADER, "Escribe el número:\n"]
     for number, cat in enumerate(categories(products), start=1):
         icon = CATEGORY_ICONS.get(fold(cat), "•")
-        lines.append(f"{number}. {icon} {cat}")
-    lines.append("\n0. Volver al menú")
+        lines.append(f"{keycap(number)} {icon} {cat}")
+    lines.append(f"\n{keycap(0)} Volver al menú")
     return "\n".join(lines)
 
 
