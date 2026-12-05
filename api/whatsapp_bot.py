@@ -29,7 +29,7 @@ MEDIA_KINDS = ("image", "document", "audio", "video", "location", "contacts")
 # ---------- texts ----------
 
 MENU = (
-    "¡Hola! 👋 Soy el asistente automático de *TRENO Perú*. Escribe el número de lo que necesitas:\n\n"
+    "¡Hola! 👋 Bienvenido a *TRENO Perú*. Elige una opción:\n\n"
     "1️⃣ Productos y precios\n"
     "2️⃣ Packs\n"
     "3️⃣ Formas de pago\n"
