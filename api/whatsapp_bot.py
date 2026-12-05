@@ -102,6 +102,8 @@ TOPICS = (
 )
 GREETINGS = ("hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "info", "informacion",
              "menu", "inicio", "ayuda", "hi", "hello", "alo", "consulta", "una consulta")
+# Written alone, these give a chat that was handed to a person back to the bot.
+RESUME_WORDS = ("menu", "menu principal", "ver menu")
 MENU_NUMBERS = {"1": "catalog", "2": "packs", "3": "payment", "4": "delivery", "5": "human"}
 
 # Customer word -> words to look for in product names and categories.
@@ -419,8 +421,12 @@ def send_whatsapp(to, body):
 def reply_to(conn, phone, text, products_loader, send):
     """Decides and sends the answer to one customer text. Returns what was sent, or None."""
     if handed_off(conn, phone):
-        print(f"whatsapp: …{phone[-4:]} is with a person, bot stays quiet")
-        return None
+        if fold(text) not in RESUME_WORDS:
+            print(f"whatsapp: …{phone[-4:]} is with a person, bot stays quiet")
+            return None
+        # The customer asked for the menu again: the bot takes the chat back.
+        conn.run("DELETE FROM wa_handoffs WHERE phone = :phone", phone=phone)
+        print(f"whatsapp: …{phone[-4:]} asked for the menu, bot is back")
     if too_many_from(conn, phone):
         answer, to_person = HANDOFF_TEXT, True
     else:
