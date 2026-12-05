@@ -278,6 +278,73 @@ def packs_answer(products):
     return "\n".join(lines)
 
 
+# ---------- click-to-WhatsApp ads ----------
+
+# Each ad pre-fills a message such as "Hola, quiero la rueda abdominal. ¿Precio de hoy y delivery?".
+# The bot names that product straight away, gives today's price and asks for the district or city.
+AD_INCLUDES = {
+    "PACKGL": "tobilleras + 5 ligas de resistencia + bolsa",
+    "PACKCH": "chaleco con peso + tobilleras",
+}
+AD_GREETING = "hola gracias por escribir a treno"
+AD_QUESTION = "📍 *¿En qué distrito o ciudad estás?*"
+AD_DISTRICT_THANKS = (
+    "¡Gracias! 🙌 Una persona del equipo te confirma por aquí el costo del delivery y tu pedido en unos minutos."
+)
+AD_PAYMENT = ("💳 Pagas con tarjeta en link.mercadopago.com.pe/trenoperu o con Yape/Plin al *957 503 022* "
+              "(Fernando Perea).")
+# Lima and Callao districts, so a customer who already said where they are is not asked again.
+LIMA_DISTRICTS = (
+    "lima", "callao", "ancon", "ate", "barranco", "brena", "carabayllo", "chaclacayo", "chorrillos",
+    "cieneguilla", "comas", "el agustino", "independencia", "jesus maria", "la molina", "la victoria",
+    "lince", "los olivos", "lurigancho", "chosica", "lurin", "magdalena", "miraflores", "pachacamac",
+    "pucusana", "pueblo libre", "puente piedra", "punta hermosa", "punta negra", "rimac", "san bartolo",
+    "san borja", "san isidro", "sjl", "sjm", "smp", "san juan de lurigancho", "san juan de miraflores",
+    "san luis", "san martin de porres", "san miguel", "santa anita", "santa maria del mar", "santa rosa",
+    "santiago de surco", "surco", "surquillo", "villa el salvador", "villa maria del triunfo", "vmt",
+    "bellavista", "carmen de la legua", "la perla", "la punta", "ventanilla", "mi peru",
+)
+AD_SIGNALS = ("quiero", "precio", "precio de hoy", "delivery", "cuanto", "cuesta", "info", "informacion")
+
+
+def ad_product_id(clean):
+    """The ad product a message asks for, or None."""
+    words = {singular(w) for w in clean.split()}
+    if "gluteo" in words or ("pierna" in words and "pack" in words):
+        return "PACKGL"
+    if "chaleco" in words and "tobillera" in words:
+        return "PACKCH"
+    if "rueda" in words and "carver" not in words:
+        named_only = words <= {"rueda", "abdominal", "ancha", "extra", "la", "de", "una", "mat", "con", "y"}
+        if named_only or has_phrase(clean, AD_SIGNALS):
+            return "RUEABD"
+    return None
+
+
+def ad_answer(product, clean):
+    """Product, today's price and the next step. Returns (reply, hand_to_person)."""
+    lines = [f"🔥 *{product['name']}*"]
+    if product["id"] in AD_INCLUDES:
+        lines.append(f"Incluye: {AD_INCLUDES[product['id']]}")
+    variants = product.get("variants") or []
+    if variants:
+        first = variants[0]
+        lines.append(f"Precio de hoy: *{money(first['price'])}* ({first['label']})")
+        if len(variants) > 1:
+            lines.append("Otras opciones: " + ", ".join(f"{v['label']} {money(v['price'])}" for v in variants[1:]))
+    else:
+        lines.append(f"Precio de hoy: *{money(product['price'])}*")
+    lines.append(f"{SITE_URL}/producto/{product['id']}")
+    lines.append("\n🚚 Delivery en Lima (el costo depende de tu distrito) o envío a provincias por Shalom.")
+    lines.append(AD_PAYMENT)
+    place = next((d for d in LIMA_DISTRICTS if has_phrase(clean, (d,))), None)
+    if place:
+        lines.append("\n" + AD_DISTRICT_THANKS)
+        return "\n".join(lines), True
+    lines.append(f"\n{AD_QUESTION} Así te pasamos el costo del delivery.")
+    return "\n".join(lines), False
+
+
 def answer_for(text, products, last_reply=""):
     """Returns (reply, hand_to_person) for one customer message."""
     clean = fold(text)
@@ -290,6 +357,15 @@ def answer_for(text, products, last_reply=""):
         if 1 <= int(clean) <= len(cats):
             return category_answer(cats[int(clean) - 1], products), False
         return catalog_answer(products), False
+    ad_id = ad_product_id(clean)
+    ad_product = next((p for p in products if p["id"] == ad_id), None) if ad_id else None
+    if ad_product:
+        return ad_answer(ad_product, clean)
+    if AD_QUESTION in last_reply and clean not in MENU_NUMBERS and clean not in RESUME_WORDS:
+        # The customer from an ad answers with their district or city: a person quotes the delivery.
+        topic = next((name for name, words in TOPICS if has_phrase(clean, words)), None)
+        if topic in (None, "delivery", "pickup"):
+            return AD_DISTRICT_THANKS, True
     named = category_named(clean, products)
     if named:
         return category_answer(named, products), False
@@ -482,6 +558,11 @@ def handle_webhook(payload, connect, products_loader, send=None):
                 print(f"whatsapp: webhook field {change.get('field')} with {kinds}")
                 for echo in value.get("message_echoes") or []:
                     to = str(echo.get("to") or echo.get("to_user_id") or "")
+                    echo_text = fold(str((echo.get("text") or {}).get("body", "")))
+                    if echo_text.startswith(AD_GREETING):
+                        # Meta's automatic ad greeting, not the owner: the bot keeps the chat.
+                        print(f"whatsapp: ad greeting to …{to[-4:]}, bot keeps the chat")
+                        continue
                     if PHONE_RE.match(to) or USER_ID_RE.match(to):
                         print(f"whatsapp: owner replied to …{to[-4:]} from the app, bot steps aside")
                         hand_off(conn, to, "respondió el dueño desde la app")
