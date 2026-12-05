@@ -450,7 +450,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .checkout__total { display: flex; justify-content: space-between; font-size: 16px; font-weight: 700; }
 .checkout__note { margin: 0; color: #444444; font-size: 13px; }
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; font-weight: 600; }
-.field input, .field textarea { min-height: 44px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 4px; font-size: 14px; font-weight: 400; }
+/* 16px minimum: iPhone zooms in on smaller fields and leaves the form cut off. */
+.field input, .field textarea { min-height: 44px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 4px; font-size: 16px; font-weight: 400; }
 .field textarea { resize: vertical; }
 .form-error { margin: 0; color: var(--accent-text); font-size: 14px; }
 
@@ -512,7 +513,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .claim legend { margin-bottom: 12px; font-family: var(--display); font-size: 24px; font-weight: 800; text-transform: uppercase; }
 .claim__grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; }
 .claim__grid .field--wide { grid-column: 1 / -1; }
-.claim .field select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 4px; font-size: 14px; font-weight: 400; background: #ffffff; }
+.claim .field select { min-height: 44px; padding: 10px 12px; border: 1px solid var(--control); border-radius: 4px; font-size: 16px; font-weight: 400; background: #ffffff; }
 .claim__choice { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; }
 .claim__choice label { display: flex; align-items: flex-start; gap: 8px; }
 .claim__hint { margin: 4px 0 0; color: var(--muted); font-size: 13px; font-weight: 400; }
@@ -546,3 +547,4 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pay__status--ok { background: #e9f9ef; }
 .pay__paid { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #e9f9ef; font-weight: 600; }
 .cart__done--paid .pay__qr, .cart__done--paid .pay__steps, .cart__done--paid .pay__action:not(#done-whatsapp), .cart__done--paid #card-link-note, .cart__done--paid .pay__title, .cart__done--paid .checkout__note { display: none; }
+
