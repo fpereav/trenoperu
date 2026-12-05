@@ -72,7 +72,7 @@ NOT_AVAILABLE = (
     "Por ahora no tenemos ese producto disponible 😕. Escribe *1* para ver lo que tenemos en stock "
     "o *5* para hablar con una persona."
 )
-FOOTER = "Escribe *menú* para ver más opciones."
+FOOTER = "Escribe *inicio* para ver más opciones."
 
 # ---------- understanding the customer ----------
 
@@ -103,7 +103,7 @@ TOPICS = (
 GREETINGS = ("hola", "buenas", "buenos dias", "buenas tardes", "buenas noches", "info", "informacion",
              "menu", "inicio", "ayuda", "hi", "hello", "alo", "consulta", "una consulta")
 # Written alone, these give a chat that was handed to a person back to the bot.
-RESUME_WORDS = ("menu", "menu principal", "ver menu")
+RESUME_WORDS = ("inicio", "menu", "menu principal", "ver menu")
 MENU_NUMBERS = {"1": "catalog", "2": "packs", "3": "payment", "4": "delivery", "5": "human"}
 
 # Customer word -> words to look for in product names and categories.
@@ -238,7 +238,7 @@ def category_answer(cat, products):
     icon = CATEGORY_ICONS.get(fold(cat), "•")
     lines = [f"{icon} *{cat}*\n"] + [product_line(p) for p in items]
     lines.append("\nEscribe el nombre de un producto para ver opciones y colores.")
-    lines.append("Escribe *1* para ver otra categoría o *menú* para volver.")
+    lines.append("Escribe *1* para ver otra categoría o *inicio* para volver.")
     lines.append("Los precios no incluyen delivery.")
     return "\n".join(lines)
 
