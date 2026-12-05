@@ -714,7 +714,7 @@
     title.appendChild(el('span', '', 'Ofertas Black Friday'));
     title.appendChild(el('span', '', bfPhase === 'on' ? 'hasta nov 30' : 'desde nov 19'));
     text.appendChild(title);
-    text.appendChild(el('p', 'bf-promo__sub', bfPhase === 'on' ? 'Packs de chaleco lastrado desde S/ 69. Solo hasta el lunes 30.' : 'Packs de chaleco lastrado desde S/ 69. Del jueves 19 al lunes 30.'));
+    text.appendChild(el('p', 'bf-promo__sub', bfPhase === 'on' ? 'Packs de chaleco lastrado desde S/ 75. Solo hasta el lunes 30.' : 'Packs de chaleco lastrado desde S/ 75. Del jueves 19 al lunes 30.'));
     var link = el('a', 'bf-promo__cta', 'Ver packs');
     link.href = '#catalogo';
     link.dataset.catLink = 'Packs';
