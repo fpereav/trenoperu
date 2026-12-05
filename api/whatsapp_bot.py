@@ -33,7 +33,7 @@ MEDIA_KINDS = ("image", "document", "audio", "video", "location", "contacts")
 MENU = (
     "¡Hola! 👋 Bienvenido a *TRENO Perú*. Elige una opción:\n\n"
     "1️⃣ Productos y precios\n"
-    "2️⃣ Packs\n"
+    "2️⃣ Descuentos\n"
     "3️⃣ Formas de pago\n"
     "4️⃣ Delivery, envíos y recojo en tienda\n"
     "5️⃣ Hablar con una persona\n\n"
@@ -69,7 +69,7 @@ MEDIA_TEXT = (
 )
 FALLBACK = (
     "No encontré eso 🤔. Escribe el *número* de una opción o el nombre del producto:\n"
-    "1️⃣ Productos  2️⃣ Packs  3️⃣ Pagos  4️⃣ Delivery y recojo  5️⃣ Hablar con una persona"
+    "1️⃣ Productos  2️⃣ Descuentos  3️⃣ Pagos  4️⃣ Delivery y recojo  5️⃣ Hablar con una persona"
 )
 NOT_AVAILABLE = (
     "Por ahora no tenemos ese producto disponible 😕. Escribe *1* para ver lo que tenemos en stock "
@@ -97,7 +97,8 @@ TOPICS = (
                   "provincias", "shalom", "distrito", "costo de envio", "hacen envios", "llevan", "mandan")),
     ("pickup", ("recojo", "recoger", "recogerlo", "tienda fisica", "direccion", "ubicacion", "ubicados",
                 "donde estan", "donde quedan", "san borja", "local", "horario", "atienden")),
-    ("packs", ("pack", "packs", "combo", "combos", "promocion", "promo")),
+    ("packs", ("pack", "packs", "combo", "combos", "promocion", "promociones", "promo", "promos",
+               "descuento", "descuentos", "oferta", "ofertas")),
     ("buy", ("comprar", "compro", "como hago", "hacer un pedido", "hacer pedido", "como pido", "ordenar",
              "carrito", "pedir")),
     ("catalog", ("productos", "catalogo", "precios", "lista", "que venden", "que tienen", "stock",
@@ -230,6 +231,11 @@ def keycap(number):
     return "".join(d + "\ufe0f\u20e3" for d in str(number))
 
 
+def display_name(cat):
+    """The website calls them Packs; the bot shows them as Descuentos."""
+    return "Descuentos" if fold(cat) == "packs" else cat
+
+
 def catalog_answer(products):
     """First step of option 1: the customer picks a category instead of getting the whole catalog."""
     if not products:
@@ -237,7 +243,7 @@ def catalog_answer(products):
     lines = [CATEGORY_HEADER, "Escribe el número:\n"]
     for number, cat in enumerate(categories(products), start=1):
         icon = CATEGORY_ICONS.get(fold(cat), "•")
-        lines.append(f"{keycap(number)} {icon} {cat}")
+        lines.append(f"{keycap(number)} {icon} {display_name(cat)}")
     lines.append(f"\n{keycap(0)} Volver al menú")
     return "\n".join(lines)
 
@@ -245,7 +251,7 @@ def catalog_answer(products):
 def category_answer(cat, products):
     items = [p for p in products if p["cat"] == cat]
     icon = CATEGORY_ICONS.get(fold(cat), "•")
-    lines = [f"{icon} *{cat}*\n"] + [product_line(p) for p in items]
+    lines = [f"{icon} *{display_name(cat)}*\n"] + [product_line(p) for p in items]
     lines.append("\nEscribe el nombre de un producto para ver opciones y colores.")
     lines.append("Escribe *1* para ver otra categoría o *inicio* para volver.")
     lines.append("Los precios no incluyen delivery.")
@@ -257,12 +263,12 @@ def category_named(clean, products):
     words = [singular(w) for w in clean.split() if w not in ("ver", "categoria", "de", "los", "las", "quiero")]
     if len(words) != 1:
         return None
-    return next((cat for cat in categories(products) if singular(fold(cat)) == words[0]), None)
+    return next((cat for cat in categories(products) if words[0] in (singular(fold(cat)), singular(fold(display_name(cat))))), None)
 
 
 def packs_answer(products):
     packs = [p for p in products if fold(p["cat"]) == "packs"]
-    lines = ["🎁 *Packs*"]
+    lines = ["🎁 *Descuentos*"]
     for p in packs:
         lines.append(product_line(p))
     if not packs:
