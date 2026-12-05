@@ -545,4 +545,4 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .pay__status { margin: 10px 0; padding: 10px 12px; border-radius: 10px; background: #fff1f4; font-size: 14px; }
 .pay__status--ok { background: #e9f9ef; }
 .pay__paid { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #e9f9ef; font-weight: 600; }
-.cart__done--paid .pay__qr, .cart__done--paid .pay__steps, .cart__done--paid .pay__action:not(#done-whatsapp), .cart__done--paid #card-link-note, .cart__done--paid .pay__title { display: none; }
+.cart__done--paid .pay__qr, .cart__done--paid .pay__steps, .cart__done--paid .pay__action:not(#done-whatsapp), .cart__done--paid #card-link-note, .cart__done--paid .pay__title, .cart__done--paid .checkout__note { display: none; }

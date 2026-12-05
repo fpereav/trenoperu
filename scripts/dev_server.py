@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Local server: static files from public/ plus the API, like Vercel's routing."""
 import functools
+import json
 import os
 import sys
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -18,7 +19,17 @@ GROUP_PATHS = {"/" + slug for slug in (
 ).split()}
 
 
+with open(os.path.join(ROOT, "vercel.json"), encoding="utf-8") as _f:
+    # Same headers as production (CSP included), so blocked scripts show up locally too.
+    HEADERS = [(h["key"], h["value"]) for h in json.load(_f)["headers"][0]["headers"]]
+
+
 class DevHandler(handler, SimpleHTTPRequestHandler):
+    def end_headers(self):
+        for key, value in HEADERS:
+            self.send_header(key, value)
+        super().end_headers()
+
     def do_GET(self):
         path = urlsplit(self.path).path
         if path.startswith(("/api/", "/producto/")) or path in ("/sitemap.xml", "/meta-catalogo.csv"):

@@ -332,19 +332,19 @@ def create_order(payload, client_ip):
 MP_API = "https://api.mercadopago.com"
 MP_STATUS_TEXT = {
     "approved": "Pago aprobado.",
-    "in_process": "Tu pago está en revisión. Te avisaremos por WhatsApp.",
-    "pending": "Tu pago está pendiente. Te avisaremos por WhatsApp.",
+    "pending": "Tu pago está en revisión. Te avisaremos por WhatsApp.",
     "rejected": "El pago fue rechazado. Revisa los datos o usa otra tarjeta.",
 }
 MP_REJECT_TEXT = {
-    "cc_rejected_insufficient_amount": "La tarjeta no tiene saldo suficiente.",
-    "cc_rejected_bad_filled_security_code": "Revisa el código de seguridad.",
-    "cc_rejected_bad_filled_date": "Revisa la fecha de vencimiento.",
-    "cc_rejected_bad_filled_other": "Revisa los datos de la tarjeta.",
-    "cc_rejected_call_for_authorize": "Tu banco pide que autorices el pago. Llámalos y vuelve a intentar.",
-    "cc_rejected_card_disabled": "Tu tarjeta no está activada para compras por internet.",
-    "cc_rejected_duplicated_payment": "Ya hiciste un pago igual hace poco.",
-    "cc_rejected_high_risk": "El pago fue rechazado por seguridad. Prueba con otra tarjeta o paga con Yape.",
+    "insufficient_amount": "La tarjeta no tiene saldo suficiente.",
+    "bad_filled_security_code": "Revisa el código de seguridad.",
+    "bad_filled_date": "Revisa la fecha de vencimiento.",
+    "bad_filled_other": "Revisa los datos de la tarjeta.",
+    "bad_filled_card_data": "Revisa los datos de la tarjeta.",
+    "call_for_authorize": "Tu banco pide que autorices el pago. Llámalos y vuelve a intentar.",
+    "card_disabled": "Tu tarjeta no está activada para compras por internet.",
+    "duplicated_payment": "Ya hiciste un pago igual hace poco.",
+    "high_risk": "El pago fue rechazado por seguridad. Prueba con otra tarjeta o paga con Yape.",
 }
 
 
@@ -370,12 +370,16 @@ def mp_call(method, path, body=None, idempotency=None):
         with urlopen(request, timeout=25) as response:
             return json.loads(response.read() or b"{}")
     except HTTPError as error:
-        detail = error.read()[:2000]
-        print("mercadopago", error.code, detail, file=sys.stderr)
+        detail = error.read()[:4000]
+        print("mercadopago", error.code, detail[:1000], file=sys.stderr)
         try:
-            return {"_error": error.code, **json.loads(detail)}
+            parsed = json.loads(detail)
         except ValueError:
-            return {"_error": error.code}
+            parsed = {}
+        # A declined card comes back as an error that still carries the order in "data".
+        if isinstance(parsed, dict) and isinstance(parsed.get("data"), dict):
+            return parsed["data"]
+        return {"_error": error.code}
     except URLError as error:
         print("mercadopago", error, file=sys.stderr)
         raise ApiError(502, "No pudimos conectar con Mercado Pago. Inténtalo de nuevo.")
@@ -386,21 +390,34 @@ def pay_config():
     return {"publicKey": key if key and os.environ.get("MP_ACCESS_TOKEN") else None}
 
 
-def mark_order_paid(order_id, payment):
-    """Mark a pending order as paid if the Mercado Pago payment covers it."""
+def mp_outcome(mp_order):
+    """Reduce a Mercado Pago order to approved / pending / rejected and its first payment's detail."""
+    payments = (mp_order.get("transactions") or {}).get("payments") or [{}]
+    detail = str(payments[0].get("status_detail") or mp_order.get("status_detail") or "")
+    status = mp_order.get("status")
+    if status == "processed":
+        return "approved", detail
+    if status in ("failed", "canceled", "expired", "refunded", "charged_back"):
+        return "rejected", detail
+    return "pending", detail
+
+
+def mark_order_paid(order_id, mp_order):
+    """Mark a pending order as paid if the Mercado Pago order is processed and covers it."""
+    if mp_outcome(mp_order)[0] != "approved" or mp_order.get("currency", "PEN") != "PEN":
+        return False
     conn = connect()
     try:
-        found = conn.run("SELECT total_cents, status FROM orders WHERE id = :id", id=order_id)
+        found = conn.run("SELECT total_cents FROM orders WHERE id = :id", id=order_id)
         if not found:
             return False
-        total_cents, status = found[0]
-        paid_cents = round(float(payment.get("transaction_amount") or 0) * 100)
-        if payment.get("status") != "approved" or paid_cents < total_cents or payment.get("currency_id") != "PEN":
+        paid_cents = round(float(mp_order.get("total_paid_amount") or mp_order.get("total_amount") or 0) * 100)
+        if paid_cents < found[0][0]:
             return False
         conn.run(
             "UPDATE orders SET status = 'pagado', mp_payment_id = :payment, paid_at = now() "
             "WHERE id = :id AND status = 'pendiente'",
-            payment=str(payment.get("id", "")),
+            payment=str(mp_order.get("id", "")),
             id=order_id,
         )
         return True
@@ -419,7 +436,8 @@ def pay_order(order_id, payload):
     form = payload.get("form") if isinstance(payload.get("form"), dict) else {}
     token = clean_text(form.get("token"), 100)
     method_id = clean_text(form.get("payment_method_id"), 40)
-    if not token or not method_id:
+    method_type = clean_text(form.get("payment_type_id"), 20) or "credit_card"
+    if not token or not method_id or method_type not in ("credit_card", "debit_card", "prepaid_card"):
         raise ApiError(400, "Revisa los datos de la tarjeta.")
     try:
         installments = max(1, min(36, int(form.get("installments") or 1)))
@@ -433,63 +451,57 @@ def pay_order(order_id, payload):
 
     conn = connect()
     try:
-        found = conn.run("SELECT total_cents, status, customer_name FROM orders WHERE id = :id", id=order_id)
+        found = conn.run("SELECT total_cents, status FROM orders WHERE id = :id", id=order_id)
     finally:
         conn.close()
     if not found:
         raise ApiError(404, "Pedido no encontrado.")
-    total_cents, status, name = found[0]
+    total_cents, status = found[0]
     if status != "pendiente":
         raise ApiError(409, "Este pedido ya está pagado o cerrado.")
 
+    amount = f"{total_cents / 100:.2f}"
+    method = {"id": method_id, "type": method_type, "token": token, "installments": installments}
     body = {
-        "transaction_amount": total_cents / 100,
-        "token": token,
-        "description": f"Pedido TRENO #{order_id}",
-        "installments": installments,
-        "payment_method_id": method_id,
+        "type": "online",
+        "processing_mode": "automatic",
+        "total_amount": amount,
         "external_reference": str(order_id),
-        "statement_descriptor": "TRENO",
-        "notification_url": SITE_URL + "/api/mercadopago/webhook",
+        "description": f"Pedido TRENO #{order_id}",
         "payer": {"email": email},
-        "metadata": {"order_id": order_id},
+        "transactions": {"payments": [{"amount": amount, "payment_method": method}]},
     }
-    issuer = form.get("issuer_id")
-    if isinstance(issuer, (str, int)) and str(issuer).isdigit():
-        body["issuer_id"] = int(issuer)
     if ident.get("type") and ident.get("number"):
         body["payer"]["identification"] = {
             "type": clean_text(ident.get("type"), 10), "number": clean_text(ident.get("number"), 20)}
-    payment = mp_call("POST", "/v1/payments", body, idempotency=f"treno-{order_id}-{token}")
-    if payment.get("_error"):
+    mp_order = mp_call("POST", "/v1/orders", body, idempotency=f"treno-{order_id}-{token}")
+    if mp_order.get("_error"):
         raise ApiError(402, "Mercado Pago no aceptó el pago. Revisa los datos o usa otra tarjeta.")
-    state = payment.get("status", "")
+    state, detail = mp_outcome(mp_order)
     if state == "approved":
-        mark_order_paid(order_id, payment)
-    message = MP_REJECT_TEXT.get(payment.get("status_detail")) if state == "rejected" else None
-    return {"status": state, "message": message or MP_STATUS_TEXT.get(state, "No pudimos completar el pago.")}
+        mark_order_paid(order_id, mp_order)
+    message = None
+    if state == "rejected":
+        message = MP_REJECT_TEXT.get(detail.replace("cc_rejected_", ""))
+    return {"status": state, "message": message or MP_STATUS_TEXT[state]}
 
 
 def mercadopago_webhook(query, payload):
-    """Mercado Pago tells us a payment changed; we re-read it from their API before trusting it."""
-    payment_id = None
-    if isinstance(payload, dict):
+    """Mercado Pago tells us an order changed; we re-read it from their API before trusting it."""
+    order_ref = None
+    if isinstance(payload, dict) and payload.get("type") == "order":
         data = payload.get("data") if isinstance(payload.get("data"), dict) else {}
-        if payload.get("type") == "payment" or payload.get("topic") == "payment":
-            payment_id = data.get("id") or payload.get("resource")
-    if not payment_id and query.get("topic", [""])[0] == "payment":
-        payment_id = query.get("id", [None])[0]
-    if not payment_id and query.get("type", [""])[0] == "payment":
-        payment_id = query.get("data.id", [None])[0]
-    payment_id = str(payment_id or "").rsplit("/", 1)[-1]
-    if not payment_id.isdigit() or not os.environ.get("MP_ACCESS_TOKEN"):
+        order_ref = data.get("id")
+    if not order_ref and query.get("type", [""])[0] == "order":
+        order_ref = query.get("data.id", [None])[0]
+    order_ref = str(order_ref or "")
+    if not re.fullmatch(r"[A-Z0-9]{6,60}", order_ref) or not os.environ.get("MP_ACCESS_TOKEN"):
         return {"ok": True}
-    payment = mp_call("GET", "/v1/payments/" + payment_id)
-    reference = str(payment.get("external_reference") or "")
+    mp_order = mp_call("GET", "/v1/orders/" + order_ref)
+    reference = str(mp_order.get("external_reference") or "")
     if reference.isdigit():
-        mark_order_paid(int(reference), payment)
+        mark_order_paid(int(reference), mp_order)
     return {"ok": True}
-
 
 def admin_orders():
     conn = connect()
