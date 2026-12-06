@@ -336,11 +336,10 @@ def delivery_quote(product, place):
     name, price = place
     variants = product.get("variants") or []
     item_price = variants[0]["price"] if variants else product["price"]
-    label = f" ({variants[0]['label']})" if variants else ""
     return (
-        f"🚚 Delivery a {name}: *aprox. {money(price)}*, lo pagas al recibir tu pedido.\n"
-        f"Total aproximado con {product['name']}{label}: *{money(item_price + price)}*\n\n"
-        f"{QUOTE_QUESTION} Responde *sí* y un asesor te confirma por aquí el costo exacto del delivery y tu pedido."
+        f"🚚 Delivery a {name}: *aprox. {money(price)}* (pagas al recibir)\n"
+        f"Total aprox.: *{money(item_price + price)}*\n\n"
+        f"{QUOTE_QUESTION} Responde *sí*."
     )
 
 
