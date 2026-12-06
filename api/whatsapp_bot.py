@@ -61,10 +61,10 @@ HOW_TO_BUY = (
     "3️⃣ Paga con Yape o Plin al *957 503 022* a nombre de *Fernando Perea* (o con el QR que aparece), o con tarjeta en link.mercadopago.com.pe/trenoperu ingresando el total de tu pedido. En recojo también aceptamos efectivo.\n"
     "4️⃣ Envíanos por aquí la captura de tu pago con tu *número de pedido*."
 )
-HANDOFF_TEXT = "Listo 🙌 Una persona del equipo de TRENO te responderá por aquí lo antes posible."
+HANDOFF_TEXT = "Listo 🙌 Un asesor de TRENO te responderá por aquí lo antes posible."
 MEDIA_TEXT = (
     "¡Gracias! Recibimos tu archivo. Si es tu comprobante de pago, recuerda indicarnos tu número de pedido. "
-    "Una persona del equipo lo revisará y te responderá por aquí."
+    "Un asesor lo revisará y te responderá por aquí."
 )
 FALLBACK = (
     "No encontré eso 🤔. Escribe el *número* de una opción o el nombre del producto:\n"
@@ -288,7 +288,7 @@ AD_INCLUDES = {
 AD_GREETING = "hola gracias por escribir a treno"
 AD_QUESTION = "📍 *¿En qué distrito o ciudad estás?*"
 AD_DISTRICT_THANKS = (
-    "¡Gracias! 🙌 Una persona del equipo te confirma por aquí el costo del delivery y tu pedido en unos minutos."
+    "¡Gracias! 🙌 Un asesor te confirma por aquí el costo del delivery y tu pedido en unos minutos."
 )
 AD_PAYMENT = "💳 Aceptamos tarjeta, Yape y Plin."
 # Approximate Lima delivery price by zone (from San Borja). Name shown -> other ways customers write it.
@@ -330,7 +330,7 @@ def delivery_quote(product, place):
     return (
         f"🚚 Delivery a {name}: *aprox. {money(price)}*, lo pagas al recibir tu pedido.\n"
         f"Total aproximado con {product['name']}{label}: *{money(item_price + price)}*\n\n"
-        "¿Te lo separamos? 🙌 Una persona del equipo te confirma por aquí el costo exacto del delivery y tu pedido."
+        "¿Te lo separamos? 🙌 Un asesor te confirma por aquí el costo exacto del delivery y tu pedido."
     )
 
 
