@@ -50,7 +50,7 @@ PAYMENT = (
 DELIVERY = (
     "🚚 *Delivery, envíos y recojo*\n\n"
     "• *Delivery en Lima:* lo hace una empresa externa. El costo depende de tu distrito y lo coordinamos por este WhatsApp.\n"
-    "• *Provincias:* enviamos por *Shalom*. Tarifas: shalom.com.pe/tarifas\n"
+    "• *Provincias:* hacemos envíos a todo el Perú. El costo lo coordinamos por este WhatsApp.\n"
     "• *Recojo en tienda:* en *San Borja, Lima*. Te escribimos por aquí para coordinar la dirección exacta y la hora.\n\n"
     "Los precios de los productos no incluyen el delivery ni el envío. "
     "Delivery y envíos se pagan con Yape o Plin al *957 503 022* (Fernando Perea) o con tarjeta en link.mercadopago.com.pe/trenoperu; en el recojo también aceptamos efectivo."
