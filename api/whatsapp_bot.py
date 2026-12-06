@@ -561,7 +561,9 @@ def reply_to(conn, phone, text, products_loader, send):
     """Decides and sends the answer to one customer text. Returns what was sent, or None."""
     if handed_off(conn, phone):
         clean = fold(text)
-        if clean not in RESUME_WORDS:
+        # A new ad message ("Hola, quiero ... ¿Precio y delivery?") is a fresh question: the bot answers it.
+        from_ad = bool(ad_product_id(clean)) and has_phrase(clean, ("precio",)) and has_phrase(clean, ("delivery",))
+        if clean not in RESUME_WORDS and not from_ad:
             # Asking for an adviser again while waiting: say once that one is on the way.
             if (clean == "5" or has_phrase(clean, ADVISER_PHRASES)) and last_bot_reply(conn, phone) != HANDOFF_WAIT:
                 print(f"whatsapp: …{phone[-4:]} asked again for an adviser, bot confirms")
@@ -572,7 +574,7 @@ def reply_to(conn, phone, text, products_loader, send):
             return None
         # The customer asked for the menu again: the bot takes the chat back.
         conn.run("DELETE FROM wa_handoffs WHERE phone = :phone", phone=phone)
-        print(f"whatsapp: …{phone[-4:]} asked for the menu, bot is back")
+        print(f"whatsapp: …{phone[-4:]} asked for the menu or sent an ad message, bot is back")
     if too_many_from(conn, phone):
         answer, to_person = HANDOFF_TEXT, True
     else:
