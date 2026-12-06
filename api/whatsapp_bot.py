@@ -371,7 +371,7 @@ def ad_answer(product, clean):
         lines.append(AD_PAYMENT)
         lines.append("\n" + delivery_quote(product, place))
         return "\n".join(lines), True
-    lines.append("\n🚚 Delivery en Lima (el costo depende de tu distrito) o envío a provincias por Shalom.")
+    lines.append("\n🚚 Delivery en Lima o envío a provincias por Shalom.")
     lines.append(AD_PAYMENT)
     lines.append(f"\n{AD_QUESTION} Así te pasamos el costo del delivery.")
     return "\n".join(lines), False
