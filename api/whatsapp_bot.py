@@ -289,6 +289,13 @@ AD_INCLUDES = {
     "PACKCH": "chaleco con peso + tobilleras",
 }
 AD_GREETING = "hola gracias por escribir a treno"
+QUOTE_QUESTION = "¿Te lo separamos? 🙌"
+QUOTE_YES = "¡Genial! 🙌 Un asesor te confirma por aquí el costo exacto del delivery y tu pedido en unos minutos."
+QUOTE_NO = "Entendido 👍 Si quieres ver otros productos escribe *1*, o *5* para hablar con un asesor."
+QUOTE_YES_WORDS = ("si", "sii", "siii", "ya", "ok", "oki", "okey", "dale", "claro", "listo", "separalo", "separamelo",
+                   "quiero", "va", "bueno", "perfecto", "porfa", "por")
+QUOTE_NO_PHRASES = ("no", "nop", "nope", "noo", "ahora no", "despues", "luego", "mas tarde", "lo pienso",
+                    "lo voy a pensar", "todavia no", "aun no", "otro dia")
 AD_QUESTION = "📍 *¿En qué distrito o ciudad estás?*"
 AD_DISTRICT_THANKS = (
     "¡Gracias! 🙌 Un asesor te confirma por aquí el costo del delivery y tu pedido en unos minutos."
@@ -333,7 +340,7 @@ def delivery_quote(product, place):
     return (
         f"🚚 Delivery a {name}: *aprox. {money(price)}*, lo pagas al recibir tu pedido.\n"
         f"Total aproximado con {product['name']}{label}: *{money(item_price + price)}*\n\n"
-        "¿Te lo separamos? 🙌 Un asesor te confirma por aquí el costo exacto del delivery y tu pedido."
+        f"{QUOTE_QUESTION} Responde *sí* y un asesor te confirma por aquí el costo exacto del delivery y tu pedido."
     )
 
 
@@ -370,7 +377,7 @@ def ad_answer(product, clean):
     if place:
         lines.append(AD_PAYMENT)
         lines.append("\n" + delivery_quote(product, place))
-        return "\n".join(lines), True
+        return "\n".join(lines), False
     lines.append("\n🚚 Delivery a Lima y provincias. El delivery lo pagas al recibir tu pedido.")
     lines.append(AD_PAYMENT)
     lines.append(f"\n{AD_QUESTION} Así te pasamos el costo del delivery.")
@@ -393,6 +400,13 @@ def answer_for(text, products, last_reply=""):
     ad_product = next((p for p in products if p["id"] == ad_id), None) if ad_id else None
     if ad_product:
         return ad_answer(ad_product, clean)
+    if QUOTE_QUESTION in last_reply:
+        # Answer to "¿Te lo separamos?": yes goes to an adviser, no gets a friendly way out.
+        words = clean.split()
+        if len(words) <= 6 and (has_phrase(clean, QUOTE_NO_PHRASES) or clean in ("gracias", "ok gracias")):
+            return QUOTE_NO, False
+        if len(words) <= 6 and (words[0] in QUOTE_YES_WORDS or has_phrase(clean, ("lo quiero", "separalo", "separamelo"))):
+            return QUOTE_YES, True
     if AD_QUESTION in last_reply and clean not in MENU_NUMBERS and clean not in RESUME_WORDS:
         # The customer from an ad answers with their district or city: a person quotes the delivery.
         topic = next((name for name, words in TOPICS if has_phrase(clean, words)), None)
@@ -401,7 +415,7 @@ def answer_for(text, products, last_reply=""):
             asked = re.search(r"/producto/([A-Za-z0-9]+)", last_reply)
             product = next((p for p in products if asked and p["id"] == asked.group(1)), None)
             if place and product:
-                return delivery_quote(product, place), True
+                return delivery_quote(product, place), False
             return AD_DISTRICT_THANKS, True
     named = category_named(clean, products)
     if named:
