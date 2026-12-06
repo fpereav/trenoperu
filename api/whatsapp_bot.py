@@ -291,8 +291,7 @@ AD_QUESTION = "📍 *¿En qué distrito o ciudad estás?*"
 AD_DISTRICT_THANKS = (
     "¡Gracias! 🙌 Una persona del equipo te confirma por aquí el costo del delivery y tu pedido en unos minutos."
 )
-AD_PAYMENT = ("💳 Pagas con tarjeta en link.mercadopago.com.pe/trenoperu o con Yape/Plin al *957 503 022* "
-              "(Fernando Perea).")
+AD_PAYMENT = "💳 Aceptamos tarjeta, Yape y Plin."
 # Lima and Callao districts, so a customer who already said where they are is not asked again.
 LIMA_DISTRICTS = (
     "lima", "callao", "ancon", "ate", "barranco", "brena", "carabayllo", "chaclacayo", "chorrillos",
