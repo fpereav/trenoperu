@@ -23,7 +23,7 @@ window.TRENO_COLOR_IMAGES = {
   PACKCH: { negro: 'pack-chaleco-tobilleras.jpg', rosado: 'pack-chaleco-tobilleras-rosado.jpg', verde: 'pack-chaleco-tobilleras-verde.jpg', plomo: 'pack-chaleco-tobilleras-plomo.jpg' },
   PACKPE: { negro: 'pack-chaleco-pesa.jpg', rosado: 'pack-chaleco-pesa-rosado.jpg', verde: 'pack-chaleco-pesa-verde.jpg', plomo: 'pack-chaleco-pesa-plomo.jpg' },
   PACKBA: { negro: 'pack-chaleco-bandas.jpg', rosado: 'pack-chaleco-bandas-rosado.jpg', verde: 'pack-chaleco-bandas-verde.jpg', plomo: 'pack-chaleco-bandas-plomo.jpg' },
-  PACKGL: { rosado: 'pack-piernas-gluteos-2026.jpg' },
+  PACKGL: { rosado: 'pack-piernas-gluteos-sin-mat.jpg' },
   PACKTS: { multicolor: 'pack-tubos-soga.jpg' },
   PACKT3: { multicolor: 'pack-tubos-soga.jpg' },
   PACKLS: { multicolor: 'pack-ligas-soga.jpg' },

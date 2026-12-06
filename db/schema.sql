@@ -596,3 +596,15 @@ UPDATE products SET description = 'Pack con un par de tobilleras con peso y set 
 WHERE id = 'PACKGL' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_gluteos_sin_mat');
 
 INSERT INTO data_migrations (name) VALUES ('pack_gluteos_sin_mat') ON CONFLICT (name) DO NOTHING;
+
+-- One-time: glutes pack without the mat. New photo (ankle weights + 5 bands) and lower price:
+-- S/ 69 with 1 kg ankle weights, S/ 79 with 2 kg (separately S/ 74 and S/ 84).
+UPDATE products SET image = 'pack-piernas-gluteos-sin-mat.jpg', price_cents = 6900, discount_cents = 0
+WHERE id = 'PACKGL' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_gluteos_sin_mat_precio');
+
+UPDATE product_variants v SET price_cents = n.price, discount_cents = 0
+FROM (VALUES ('Tobilleras 1 kg', 6900), ('Tobilleras 2 kg', 7900)) AS n (label, price)
+WHERE v.product_id = 'PACKGL' AND v.label = n.label
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_gluteos_sin_mat_precio');
+
+INSERT INTO data_migrations (name) VALUES ('pack_gluteos_sin_mat_precio') ON CONFLICT (name) DO NOTHING;
