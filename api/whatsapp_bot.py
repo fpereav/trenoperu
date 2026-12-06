@@ -52,8 +52,7 @@ DELIVERY = (
     "• *Delivery en Lima:* lo hace una empresa externa. El costo depende de tu distrito y lo coordinamos por este WhatsApp.\n"
     "• *Provincias:* hacemos envíos a todo el Perú. El costo lo coordinamos por este WhatsApp.\n"
     "• *Recojo en tienda:* en *San Borja, Lima*. Te escribimos por aquí para coordinar la dirección exacta y la hora.\n\n"
-    "Los precios de los productos no incluyen el delivery ni el envío. "
-    "Delivery y envíos se pagan con Yape o Plin al *957 503 022* (Fernando Perea) o con tarjeta en link.mercadopago.com.pe/trenoperu; en el recojo también aceptamos efectivo."
+    "Los precios de los productos no incluyen el delivery ni el envío: *el delivery o el envío lo pagas al recibir tu pedido*."
 )
 HOW_TO_BUY = (
     "🛒 *Cómo comprar*\n\n"
@@ -329,7 +328,7 @@ def delivery_quote(product, place):
     item_price = variants[0]["price"] if variants else product["price"]
     label = f" ({variants[0]['label']})" if variants else ""
     return (
-        f"🚚 Delivery a {name}: *aprox. {money(price)}*\n"
+        f"🚚 Delivery a {name}: *aprox. {money(price)}*, lo pagas al recibir tu pedido.\n"
         f"Total aproximado con {product['name']}{label}: *{money(item_price + price)}*\n\n"
         "¿Te lo separamos? 🙌 Una persona del equipo te confirma por aquí el costo exacto del delivery y tu pedido."
     )
@@ -371,7 +370,7 @@ def ad_answer(product, clean):
         lines.append(AD_PAYMENT)
         lines.append("\n" + delivery_quote(product, place))
         return "\n".join(lines), True
-    lines.append("\n🚚 Delivery a Lima y provincias.")
+    lines.append("\n🚚 Delivery a Lima y provincias. El delivery lo pagas al recibir tu pedido.")
     lines.append(AD_PAYMENT)
     lines.append(f"\n{AD_QUESTION} Así te pasamos el costo del delivery.")
     return "\n".join(lines), False
