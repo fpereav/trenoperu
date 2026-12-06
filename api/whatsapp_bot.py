@@ -62,6 +62,7 @@ HOW_TO_BUY = (
     "4️⃣ Envíanos por aquí la captura de tu pago con tu *número de pedido*."
 )
 HANDOFF_TEXT = "Listo 🙌 Un asesor de TRENO te responderá por aquí lo antes posible."
+HANDOFF_WAIT = "Ya le avisamos a un asesor 🙌 Te responderá por aquí en breve. Si quieres volver al menú, escribe *inicio*."
 MEDIA_TEXT = (
     "¡Gracias! Recibimos tu archivo. Si es tu comprobante de pago, recuerda indicarnos tu número de pedido. "
     "Un asesor lo revisará y te responderá por aquí."
@@ -89,6 +90,8 @@ HANDOFF_PHRASES = (
     "armar un pack", "armar pack", "pack personalizado", "pack a medida", "no llego", "no me llego",
     "cuando llega mi", "estado de mi",
 )
+# Phrases that ask for an adviser (the first lines of HANDOFF_PHRASES).
+ADVISER_PHRASES = HANDOFF_PHRASES[:HANDOFF_PHRASES.index("mi pedido")]
 TOPICS = (
     ("payment", ("pago", "pagar", "pagos", "yape", "plin", "efectivo", "tarjeta", "tarjetas", "credito", "debito", "visa", "mastercard", "mercado pago", "mercadopago", "transferencia", "deposito",
                  "qr", "metodo de pago", "medios de pago", "formas de pago", "cash")),
@@ -557,7 +560,14 @@ def send_whatsapp(to, body):
 def reply_to(conn, phone, text, products_loader, send):
     """Decides and sends the answer to one customer text. Returns what was sent, or None."""
     if handed_off(conn, phone):
-        if fold(text) not in RESUME_WORDS:
+        clean = fold(text)
+        if clean not in RESUME_WORDS:
+            # Asking for an adviser again while waiting: say once that one is on the way.
+            if (clean == "5" or has_phrase(clean, ADVISER_PHRASES)) and last_bot_reply(conn, phone) != HANDOFF_WAIT:
+                print(f"whatsapp: …{phone[-4:]} asked again for an adviser, bot confirms")
+                send(phone, HANDOFF_WAIT)
+                save_message(conn, phone, "assistant", HANDOFF_WAIT)
+                return HANDOFF_WAIT
             print(f"whatsapp: …{phone[-4:]} is with a person, bot stays quiet")
             return None
         # The customer asked for the menu again: the bot takes the chat back.
