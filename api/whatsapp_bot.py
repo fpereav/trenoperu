@@ -292,17 +292,49 @@ AD_DISTRICT_THANKS = (
     "¡Gracias! 🙌 Una persona del equipo te confirma por aquí el costo del delivery y tu pedido en unos minutos."
 )
 AD_PAYMENT = "💳 Aceptamos tarjeta, Yape y Plin."
-# Lima and Callao districts, so a customer who already said where they are is not asked again.
-LIMA_DISTRICTS = (
-    "lima", "callao", "ancon", "ate", "barranco", "brena", "carabayllo", "chaclacayo", "chorrillos",
-    "cieneguilla", "comas", "el agustino", "independencia", "jesus maria", "la molina", "la victoria",
-    "lince", "los olivos", "lurigancho", "chosica", "lurin", "magdalena", "miraflores", "pachacamac",
-    "pucusana", "pueblo libre", "puente piedra", "punta hermosa", "punta negra", "rimac", "san bartolo",
-    "san borja", "san isidro", "sjl", "sjm", "smp", "san juan de lurigancho", "san juan de miraflores",
-    "san luis", "san martin de porres", "san miguel", "santa anita", "santa maria del mar", "santa rosa",
-    "santiago de surco", "surco", "surquillo", "villa el salvador", "villa maria del triunfo", "vmt",
-    "bellavista", "carmen de la legua", "la perla", "la punta", "ventanilla", "mi peru",
+# Approximate Lima delivery price by zone (from San Borja). Name shown -> other ways customers write it.
+DELIVERY_ZONES = (
+    (10, {"San Borja": (), "Surquillo": (), "San Isidro": (), "Surco": ("santiago de surco",), "San Luis": (),
+          "La Victoria": (), "Miraflores": (), "Lince": ()}),
+    (15, {"La Molina": (), "Ate": ("ate vitarte", "vitarte"), "Santa Anita": (), "El Agustino": (), "Barranco": (),
+          "Chorrillos": (), "San Juan de Miraflores": ("sjm",), "Lima Cercado": ("lima cercado", "cercado de lima", "cercado", "lima"),
+          "Breña": (), "Jesús María": (), "Pueblo Libre": (), "Magdalena": ("magdalena del mar",),
+          "San Miguel": (), "Rímac": ()}),
+    (20, {"San Juan de Lurigancho": ("sjl",), "Villa María del Triunfo": ("vmt",), "Villa El Salvador": (),
+          "Los Olivos": (), "San Martín de Porres": ("smp",), "Independencia": (), "Comas": (), "Callao": (),
+          "Bellavista": (), "La Perla": (), "Carmen de la Legua": (), "La Punta": ()}),
+    (28, {"Puente Piedra": (), "Carabayllo": (), "Ventanilla": (), "Mi Perú": (), "Ancón": (), "Chaclacayo": (),
+          "Chosica": ("lurigancho chosica", "lurigancho"), "Cieneguilla": (), "Pachacámac": (), "Lurín": (),
+          "Punta Hermosa": (), "Punta Negra": (), "San Bartolo": (), "Santa María del Mar": (), "Pucusana": (),
+          "Santa Rosa": ()}),
 )
+DISTRICT_PRICES = {}
+for _price, _names in DELIVERY_ZONES:
+    for _name, _aliases in _names.items():
+        for _alias in (fold(_name),) + _aliases:
+            DISTRICT_PRICES[_alias] = (_name, _price)
+
+
+def district_in(clean):
+    """(district name, approximate delivery price) the customer wrote, or None. Longest name wins."""
+    found = [alias for alias in DISTRICT_PRICES if has_phrase(clean, (alias,))]
+    specific = [alias for alias in found if alias != "lima"] or found
+    return DISTRICT_PRICES[max(specific, key=len)] if specific else None
+
+
+def delivery_quote(product, place):
+    """Approximate delivery and total for a Lima district; a person then closes the sale."""
+    name, price = place
+    variants = product.get("variants") or []
+    item_price = variants[0]["price"] if variants else product["price"]
+    label = f" ({variants[0]['label']})" if variants else ""
+    return (
+        f"🚚 Delivery a {name}: *aprox. {money(price)}*\n"
+        f"Total aproximado con {product['name']}{label}: *{money(item_price + price)}*\n\n"
+        "¿Te lo separamos? 🙌 Una persona del equipo te confirma por aquí el costo exacto del delivery y tu pedido."
+    )
+
+
 AD_SIGNALS = ("quiero", "precio", "precio de hoy", "delivery", "cuanto", "cuesta", "info", "informacion")
 
 
@@ -334,12 +366,13 @@ def ad_answer(product, clean):
     else:
         lines.append(f"Precio de hoy: *{money(product['price'])}*")
     lines.append(f"{SITE_URL}/producto/{product['id']}")
+    place = district_in(clean)
+    if place:
+        lines.append(AD_PAYMENT)
+        lines.append("\n" + delivery_quote(product, place))
+        return "\n".join(lines), True
     lines.append("\n🚚 Delivery en Lima (el costo depende de tu distrito) o envío a provincias por Shalom.")
     lines.append(AD_PAYMENT)
-    place = next((d for d in LIMA_DISTRICTS if has_phrase(clean, (d,))), None)
-    if place:
-        lines.append("\n" + AD_DISTRICT_THANKS)
-        return "\n".join(lines), True
     lines.append(f"\n{AD_QUESTION} Así te pasamos el costo del delivery.")
     return "\n".join(lines), False
 
@@ -364,6 +397,11 @@ def answer_for(text, products, last_reply=""):
         # The customer from an ad answers with their district or city: a person quotes the delivery.
         topic = next((name for name, words in TOPICS if has_phrase(clean, words)), None)
         if topic in (None, "delivery", "pickup"):
+            place = district_in(clean)
+            asked = re.search(r"/producto/([A-Za-z0-9]+)", last_reply)
+            product = next((p for p in products if asked and p["id"] == asked.group(1)), None)
+            if place and product:
+                return delivery_quote(product, place), True
             return AD_DISTRICT_THANKS, True
     named = category_named(clean, products)
     if named:
