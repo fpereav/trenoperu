@@ -291,7 +291,7 @@ AD_INCLUDES = {
 AD_GREETING = "hola gracias por escribir a treno"
 QUOTE_QUESTION = "¿Te lo separamos? 🙌"
 QUOTE_YES = "¡Genial! 🙌 Un asesor te confirma por aquí el costo exacto del delivery y tu pedido en unos minutos."
-QUOTE_NO = "Entendido 👍 Si quieres ver otros productos, escribe *productos*. Para hablar con alguien, escribe *asesor*."
+QUOTE_NO = "Entendido 👍 ¿Te ayudo con algo más? Elige una opción:" + MENU[MENU.index("\n\n"):]
 QUOTE_YES_WORDS = ("si", "sii", "siii", "ya", "ok", "oki", "okey", "dale", "claro", "listo", "separalo", "separamelo",
                    "quiero", "va", "bueno", "perfecto", "porfa", "por")
 QUOTE_NO_PHRASES = ("no", "nop", "nope", "noo", "ahora no", "despues", "luego", "mas tarde", "lo pienso",
