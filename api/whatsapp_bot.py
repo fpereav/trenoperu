@@ -285,7 +285,7 @@ def packs_answer(products):
 # Each ad pre-fills a message such as "Hola, quiero la rueda abdominal. ¿Precio de hoy y delivery?".
 # The bot names that product straight away, gives today's price and asks for the district or city.
 AD_INCLUDES = {
-    "PACKGL": "tobilleras + 5 ligas de resistencia + bolsa",
+    "PACKGL": "tobilleras + 5 ligas de resistencia",
     "PACKCH": "chaleco con peso + tobilleras",
 }
 AD_GREETING = "hola gracias por escribir a treno"
