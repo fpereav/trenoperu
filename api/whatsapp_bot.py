@@ -360,11 +360,11 @@ def ad_answer(product, clean):
     variants = product.get("variants") or []
     if variants:
         first = variants[0]
-        lines.append(f"Precio de hoy: *{money(first['price'])}* ({first['label']})")
+        lines.append(f"Precio: *{money(first['price'])}* ({first['label']})")
         if len(variants) > 1:
             lines.append("Otras opciones: " + ", ".join(f"{v['label']} {money(v['price'])}" for v in variants[1:]))
     else:
-        lines.append(f"Precio de hoy: *{money(product['price'])}*")
+        lines.append(f"Precio: *{money(product['price'])}*")
     lines.append(f"{SITE_URL}/producto/{product['id']}")
     place = district_in(clean)
     if place:
