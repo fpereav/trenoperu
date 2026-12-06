@@ -571,6 +571,8 @@ def notify_owner(phone, reason):
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
     if not token or not chat_id:
+        missing = [name for name, value in (("TELEGRAM_BOT_TOKEN", token), ("TELEGRAM_CHAT_ID", chat_id)) if not value]
+        print(f"whatsapp: telegram alert skipped, missing {missing}")
         return
     text = f"🔔 WhatsApp TRENO\nCliente …{phone[-4:]}: {reason}\nRespóndele en el WhatsApp 901."
     request = urllib.request.Request(
@@ -582,8 +584,10 @@ def notify_owner(phone, reason):
     try:
         with urllib.request.urlopen(request, timeout=5) as response:
             response.read()
+        print(f"whatsapp: telegram alert sent for …{phone[-4:]}")
     except urllib.error.HTTPError as error:
-        print(f"whatsapp: telegram alert failed {error.code}")
+        # Telegram's reason (e.g. "chat not found"); it never contains the token.
+        print(f"whatsapp: telegram alert failed {error.code}: {error.read()[:300]!r}")
     except Exception as error:
         # Only the error type: the request URL carries the bot token.
         print(f"whatsapp: telegram alert failed ({type(error).__name__})")
