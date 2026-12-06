@@ -590,3 +590,9 @@ CREATE INDEX IF NOT EXISTS complaints_ip_hash_idx ON complaints (ip_hash, create
 -- Card payments made on the site through Mercado Pago (Card Payment Brick).
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS mp_payment_id text NOT NULL DEFAULT '';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS paid_at timestamptz;
+
+-- One-time: the legs and glutes pack no longer includes the EVA mat (owner, 2026-12-05).
+UPDATE products SET description = 'Pack con un par de tobilleras con peso y set de 5 bandas de látex (rosa y lila, 5 intensidades). Elige tobilleras de 1 kg o 2 kg. Todo para entrenar piernas y glúteos en casa.'
+WHERE id = 'PACKGL' AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_gluteos_sin_mat');
+
+INSERT INTO data_migrations (name) VALUES ('pack_gluteos_sin_mat') ON CONFLICT (name) DO NOTHING;
