@@ -62,7 +62,7 @@ HOW_TO_BUY = (
     "4️⃣ Envíanos por aquí la captura de tu pago con tu *número de pedido*."
 )
 HANDOFF_TEXT = "Listo 🙌 Un asesor de TRENO te responderá por aquí lo antes posible."
-HANDOFF_WAIT = "Ya le avisamos a un asesor 🙌 Te responderá por aquí en breve. Si quieres volver al menú, escribe *inicio*."
+HANDOFF_WAIT = "Ya le avisamos a un asesor 🙌 Te responderá por aquí en breve."
 MEDIA_TEXT = (
     "¡Gracias! Recibimos tu archivo. Si es tu comprobante de pago, recuerda indicarnos tu número de pedido. "
     "Un asesor lo revisará y te responderá por aquí."
