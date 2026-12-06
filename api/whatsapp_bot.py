@@ -36,7 +36,7 @@ MENU = (
     "2️⃣ Descuentos\n"
     "3️⃣ Formas de pago\n"
     "4️⃣ Delivery\n"
-    "5️⃣ Hablar con una persona\n\n"
+    "5️⃣ Hablar con un asesor\n\n"
     "También puedes escribir el producto que buscas, por ejemplo: *chaleco*, *kettlebell* o *bandas*.\n"
     f"🛒 Tienda: {SITE_URL}"
 )
@@ -68,11 +68,11 @@ MEDIA_TEXT = (
 )
 FALLBACK = (
     "No encontré eso 🤔. Escribe el *número* de una opción o el nombre del producto:\n"
-    "1️⃣ Productos  2️⃣ Descuentos  3️⃣ Pagos  4️⃣ Delivery  5️⃣ Hablar con una persona"
+    "1️⃣ Productos  2️⃣ Descuentos  3️⃣ Pagos  4️⃣ Delivery  5️⃣ Hablar con un asesor"
 )
 NOT_AVAILABLE = (
     "Por ahora no tenemos ese producto disponible 😕. Escribe *1* para ver lo que tenemos en stock "
-    "o *5* para hablar con una persona."
+    "o *5* para hablar con un asesor."
 )
 FOOTER = "Escribe *inicio* para ver más opciones."
 
@@ -238,7 +238,7 @@ def display_name(cat):
 def catalog_answer(products):
     """First step of option 1: the customer picks a category instead of getting the whole catalog."""
     if not products:
-        return "Ahora mismo estamos reponiendo stock. Escribe *5* para hablar con una persona."
+        return "Ahora mismo estamos reponiendo stock. Escribe *5* para hablar con un asesor."
     lines = [CATEGORY_HEADER, "Escribe el número:\n"]
     for number, cat in enumerate(categories(products), start=1):
         icon = CATEGORY_ICONS.get(fold(cat), "•")
@@ -273,7 +273,7 @@ def packs_answer(products):
     if not packs:
         lines.append("Ahora mismo no tenemos packs armados en stock.")
     lines.append("\nTambién *armamos packs a pedido*: dinos qué productos quieres combinar "
-                 "y una persona te confirma el precio.")
+                 "y un asesor te confirma el precio.")
     return "\n".join(lines)
 
 
