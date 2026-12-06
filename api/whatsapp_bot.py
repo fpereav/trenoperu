@@ -26,6 +26,8 @@ HANDOFF_HOURS = 12
 PHONE_RE = re.compile(r"^[0-9]{6,20}$")
 # Customers with a WhatsApp username come without a phone: Meta gives a business-scoped user ID instead.
 USER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{5,127}$")
+MEDIA_NAMES = {"image": "una foto", "document": "un documento", "audio": "un audio", "video": "un video",
+               "location": "su ubicación", "contacts": "un contacto"}
 MEDIA_KINDS = ("image", "document", "audio", "video", "location", "contacts")
 
 # ---------- texts ----------
@@ -343,6 +345,17 @@ def delivery_quote(product, place):
     )
 
 
+# What the owner's alert says, by the bot's last answer.
+def alert_reason(answer, text):
+    if answer == QUOTE_YES:
+        return "🛒 quiere comprar (aceptó el delivery)"
+    if answer == AD_DISTRICT_THANKS:
+        return f"📍 quiere delivery a provincia o a un lugar fuera de la tabla ({text.strip()[:40]})"
+    if answer == HANDOFF_WAIT:
+        return "⏰ sigue esperando a un asesor"
+    return "🙋 pidió un asesor o tiene una pregunta que el bot no entiende"
+
+
 AD_SIGNALS = ("quiero", "precio", "precio de hoy", "delivery", "cuanto", "cuesta", "info", "informacion")
 
 
@@ -552,6 +565,29 @@ def post_message(address_field, to, body):
         response.read()
 
 
+
+def notify_owner(phone, reason):
+    """Push alert to the owner's Telegram when a chat needs a person. Never the customer's messages."""
+    token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+    chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
+    if not token or not chat_id:
+        return
+    text = f"🔔 WhatsApp TRENO\nCliente …{phone[-4:]}: {reason}\nRespóndele en el WhatsApp 901."
+    request = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=json.dumps({"chat_id": chat_id, "text": text}).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(request, timeout=5) as response:
+            response.read()
+    except urllib.error.HTTPError as error:
+        print(f"whatsapp: telegram alert failed {error.code}")
+    except Exception as error:
+        # Only the error type: the request URL carries the bot token.
+        print(f"whatsapp: telegram alert failed ({type(error).__name__})")
+
 def send_whatsapp(to, body):
     # A phone number goes in "to"; a username customer's user ID goes in "recipient" ("to" as a fallback).
     fields = ("to",) if PHONE_RE.match(to) else ("recipient", "to")
@@ -582,6 +618,7 @@ def reply_to(conn, phone, text, products_loader, send):
                 print(f"whatsapp: …{phone[-4:]} asked again for an adviser, bot confirms")
                 send(phone, HANDOFF_WAIT)
                 save_message(conn, phone, "assistant", HANDOFF_WAIT)
+                notify_owner(phone, alert_reason(HANDOFF_WAIT, text))
                 return HANDOFF_WAIT
             print(f"whatsapp: …{phone[-4:]} is with a person, bot stays quiet")
             return None
@@ -596,6 +633,8 @@ def reply_to(conn, phone, text, products_loader, send):
         hand_off(conn, phone, "el bot lo pasó a una persona")
     send(phone, answer)
     save_message(conn, phone, "assistant", answer)
+    if to_person:
+        notify_owner(phone, alert_reason(answer, text))
     return answer
 
 
@@ -657,6 +696,7 @@ def handle_webhook(payload, connect, products_loader, send=None):
                                 hand_off(conn, phone, f"envió {kind}")
                                 send(phone, MEDIA_TEXT)
                                 save_message(conn, phone, "assistant", MEDIA_TEXT)
+                                notify_owner(phone, f"📎 envió {MEDIA_NAMES.get(kind, kind)} (¿comprobante de pago?)")
                             continue
                         if not text or not save_message(conn, phone, "user", text, wa_id):
                             continue
