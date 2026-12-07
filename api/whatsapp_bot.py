@@ -65,6 +65,11 @@ HOW_TO_BUY = (
 )
 HANDOFF_TEXT = "Listo 🙌 Un asesor de TRENO te responderá por aquí lo antes posible."
 HANDOFF_WAIT = "Ya le avisamos a un asesor 🙌 Te responderá por aquí en breve."
+# Owner alerts for every chat: a new conversation (bot answering), or a customer writing while with an adviser.
+NEW_CHAT_MINUTES = 30
+NEW_CHAT_ALERT = "💬 nuevo mensaje (el bot le está respondiendo)"
+WAITING_ALERT_MINUTES = 5
+WAITING_ALERT = "💬 te escribió (está esperando a un asesor)"
 MEDIA_TEXT = (
     "¡Gracias! Recibimos tu archivo. Si es tu comprobante de pago, recuerda indicarnos tu número de pedido. "
     "Un asesor lo revisará y te responderá por aquí."
@@ -527,6 +532,21 @@ def hand_off(conn, phone, reason):
     )
 
 
+def minutes_since_last(conn, phone):
+    """Minutes since this customer's previous message, or None if none in the last week."""
+    found = conn.run(
+        "SELECT extract(epoch FROM now() - max(created_at)) / 60 FROM wa_messages "
+        "WHERE phone = :phone AND role = 'user'",
+        phone=phone,
+    )
+    value = found[0][0] if found else None
+    return None if value is None else float(value)
+
+
+def is_new_chat(gap, minutes):
+    return gap is None or gap >= minutes
+
+
 def too_many_from(conn, phone):
     count = conn.run(
         "SELECT count(*) FROM wa_messages WHERE phone = :phone AND role = 'user' "
@@ -610,8 +630,11 @@ def send_whatsapp(to, body):
 
 # ---------- message handling ----------
 
-def reply_to(conn, phone, text, products_loader, send):
-    """Decides and sends the answer to one customer text. Returns what was sent, or None."""
+def reply_to(conn, phone, text, products_loader, send, gap=0):
+    """Decides and sends the answer to one customer text. Returns what was sent, or None.
+
+    gap: minutes since the customer's previous message (None = first one this week), for owner alerts.
+    """
     if handed_off(conn, phone):
         clean = fold(text)
         # A new ad message ("Hola, quiero ... ¿Precio y delivery?") is a fresh question: the bot answers it.
@@ -625,6 +648,8 @@ def reply_to(conn, phone, text, products_loader, send):
                 notify_owner(phone, alert_reason(HANDOFF_WAIT, text))
                 return HANDOFF_WAIT
             print(f"whatsapp: …{phone[-4:]} is with a person, bot stays quiet")
+            if is_new_chat(gap, WAITING_ALERT_MINUTES):
+                notify_owner(phone, WAITING_ALERT)
             return None
         # The customer asked for the menu again: the bot takes the chat back.
         conn.run("DELETE FROM wa_handoffs WHERE phone = :phone", phone=phone)
@@ -639,6 +664,8 @@ def reply_to(conn, phone, text, products_loader, send):
     save_message(conn, phone, "assistant", answer)
     if to_person:
         notify_owner(phone, alert_reason(answer, text))
+    elif is_new_chat(gap, NEW_CHAT_MINUTES):
+        notify_owner(phone, NEW_CHAT_ALERT)
     return answer
 
 
@@ -692,6 +719,7 @@ def handle_webhook(payload, connect, products_loader, send=None):
                     text = text.strip()[:MAX_CUSTOMER_TEXT]
                     print(f"whatsapp: {kind} from …{phone[-4:]}")
                     try:
+                        gap = minutes_since_last(conn, phone)
                         if kind in MEDIA_KINDS:
                             if not save_message(conn, phone, "user", f"[{kind}]", wa_id):
                                 continue
@@ -701,11 +729,13 @@ def handle_webhook(payload, connect, products_loader, send=None):
                                 send(phone, MEDIA_TEXT)
                                 save_message(conn, phone, "assistant", MEDIA_TEXT)
                                 notify_owner(phone, f"📎 envió {MEDIA_NAMES.get(kind, kind)} (¿comprobante de pago?)")
+                            elif is_new_chat(gap, WAITING_ALERT_MINUTES):
+                                notify_owner(phone, f"📎 envió {MEDIA_NAMES.get(kind, kind)} (está con un asesor)")
                             continue
                         if not text or not save_message(conn, phone, "user", text, wa_id):
                             continue
                         handled += 1
-                        reply_to(conn, phone, text, products_loader, send)
+                        reply_to(conn, phone, text, products_loader, send, gap)
                     except Exception:
                         # Already stored, so a retry from Meta is skipped; the owner sees it in the app.
                         traceback.print_exc(file=sys.stderr)
