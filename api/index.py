@@ -77,7 +77,9 @@ class ApiError(Exception):
 
 
 def connect():
-    url = urlsplit(os.environ["DATABASE_URL"])
+    # Neon's direct URL, not the pooled one: through the pooler, two requests at the same moment
+    # (a customer sending 2 WhatsApp messages at once) had their queries mixed and both failed.
+    url = urlsplit(os.environ.get("DATABASE_URL_UNPOOLED") or os.environ["DATABASE_URL"])
     return pg8000.native.Connection(
         user=unquote(url.username),
         password=unquote(url.password),
