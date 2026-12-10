@@ -510,13 +510,26 @@ def save_message(conn, phone, role, body, wa_id=None):
     return bool(found)
 
 
-def last_bot_reply(conn, phone):
+def last_bot_reply(conn, phone, hours=24):
     found = conn.run(
         "SELECT body FROM wa_messages WHERE phone = :phone AND role = 'assistant' "
-        "AND created_at > now() - interval '24 hours' ORDER BY id DESC LIMIT 1",
-        phone=phone,
+        "AND created_at > now() - make_interval(hours => :h) ORDER BY id DESC LIMIT 1",
+        phone=phone, h=hours,
     )
     return found[0][0] if found else ""
+
+
+def context_reply(conn, phone):
+    """The bot's last reply that the customer may be answering.
+
+    Usually the last day's. But a customer from an ad may answer "¿En qué distrito estás?" days later:
+    if the bot's last message of the week asked that, it still counts, so the district gets its quote.
+    """
+    recent = last_bot_reply(conn, phone)
+    if recent:
+        return recent
+    older = last_bot_reply(conn, phone, hours=24 * 7)
+    return older if AD_QUESTION in older else ""
 
 
 def handed_off(conn, phone):
@@ -657,7 +670,7 @@ def reply_to(conn, phone, text, products_loader, send, gap=0):
     if too_many_from(conn, phone):
         answer, to_person = HANDOFF_TEXT, True
     else:
-        answer, to_person = answer_for(text, products_loader(), last_bot_reply(conn, phone))
+        answer, to_person = answer_for(text, products_loader(), context_reply(conn, phone))
     if to_person:
         hand_off(conn, phone, "el bot lo pasó a una persona")
     send(phone, answer)
