@@ -23,6 +23,8 @@ MAX_PRODUCTS_SHOWN = 4
 # Per customer: more than this in an hour hands the chat to a person.
 MESSAGES_PER_PHONE_PER_HOUR = 20
 HANDOFF_HOURS = 12
+# The same reply is not sent twice within this many minutes (e.g. the customer sends the ad text too).
+REPEAT_MINUTES = 10
 PHONE_RE = re.compile(r"^[0-9]{6,20}$")
 # Customers with a WhatsApp username come without a phone: Meta gives a business-scoped user ID instead.
 USER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{5,127}$")
@@ -532,6 +534,21 @@ def context_reply(conn, phone):
     return older if AD_QUESTION in older else ""
 
 
+def sent_recently(conn, phone, body, minutes=REPEAT_MINUTES):
+    """True if the bot already sent this exact text to this customer a few minutes ago."""
+    return bool(conn.run(
+        "SELECT 1 FROM wa_messages WHERE phone = :phone AND role = 'assistant' AND body = :body "
+        "AND created_at > now() - make_interval(mins => :m) LIMIT 1",
+        phone=phone, body=body[:4000], m=minutes,
+    ))
+
+
+def phone_lock(conn, phone, locked):
+    """One message at a time per customer, so two messages sent together see each other's reply."""
+    sql = "SELECT pg_advisory_lock(hashtext(:phone))" if locked else "SELECT pg_advisory_unlock(hashtext(:phone))"
+    conn.run(sql, phone=phone)
+
+
 def handed_off(conn, phone):
     return bool(conn.run("SELECT 1 FROM wa_handoffs WHERE phone = :phone AND until > now()", phone=phone))
 
@@ -671,6 +688,9 @@ def reply_to(conn, phone, text, products_loader, send, gap=0):
         answer, to_person = HANDOFF_TEXT, True
     else:
         answer, to_person = answer_for(text, products_loader(), context_reply(conn, phone))
+    if not to_person and sent_recently(conn, phone, answer):
+        print(f"whatsapp: …{phone[-4:]} would get the same reply again, bot skips it")
+        return None
     if to_person:
         hand_off(conn, phone, "el bot lo pasó a una persona")
     send(phone, answer)
@@ -757,10 +777,16 @@ def handle_webhook(payload, connect, products_loader, send=None):
                             elif is_new_chat(gap, WAITING_ALERT_MINUTES):
                                 notify_owner(phone, f"📎 envió {MEDIA_NAMES.get(kind, kind)} (está con un asesor)")
                             continue
-                        if not text or not save_message(conn, phone, "user", text, wa_id):
+                        if not text:
                             continue
-                        handled += 1
-                        reply_to(conn, phone, text, products_loader, send, gap)
+                        phone_lock(conn, phone, True)
+                        try:
+                            if not save_message(conn, phone, "user", text, wa_id):
+                                continue
+                            handled += 1
+                            reply_to(conn, phone, text, products_loader, send, gap)
+                        finally:
+                            phone_lock(conn, phone, False)
                     except Exception:
                         # Already stored, so a retry from Meta is skipped; the owner sees it in the app.
                         traceback.print_exc(file=sys.stderr)
