@@ -685,6 +685,18 @@ def handle_webhook(payload, connect, products_loader, send=None):
                 kinds = [k for k in ("messages", "message_echoes", "statuses", "history", "smb_app_state_sync")
                          if value.get(k)]
                 print(f"whatsapp: webhook field {change.get('field')} with {kinds}")
+                for status in value.get("statuses") or []:
+                    # Delivery result of a message the bot sent; on failure Meta says why (code + title).
+                    to = str(status.get("recipient_id") or status.get("recipient_user_id") or "")
+                    errors = [
+                        f"{e.get('code')} {e.get('title')}: {(e.get('error_data') or {}).get('details', '')}"[:300]
+                        for e in status.get("errors") or []
+                    ]
+                    print(f"whatsapp: status {status.get('status')} for …{to[-4:]}"
+                          + (f" errors {errors}" if errors else ""))
+                    if status.get("status") == "failed" and to:
+                        code = ((status.get("errors") or [{}])[0]).get("code", "")
+                        notify_owner(to, f"⚠️ WhatsApp no entregó la respuesta del bot (error {code}). Respóndele tú.")
                 for echo in value.get("message_echoes") or []:
                     to = str(echo.get("to") or echo.get("to_user_id") or "")
                     echo_text = fold(str((echo.get("text") or {}).get("body", "")))
