@@ -299,7 +299,13 @@ AD_INCLUDES = {
 }
 AD_GREETING = "hola gracias por escribir a treno"
 QUOTE_QUESTION = "¿Te lo separamos? 🙌"
-QUOTE_YES = "¡Genial! 🙌 Un asesor te confirma por aquí el costo exacto del delivery y tu pedido en unos minutos."
+QUOTE_YES = (
+    "¡Genial! 🙌 Para separarlo:\n\n"
+    "1️⃣ Paga con *Yape o Plin* al *957 503 022* (Fernando Perea) o con *tarjeta* en link.mercadopago.com.pe/trenoperu.\n"
+    "2️⃣ Envíanos por aquí la *captura del pago*, el *peso y color* que prefieres y tu *dirección* "
+    "(o la agencia Shalom si es provincia).\n\n"
+    "Apenas lo recibamos te confirmamos el envío 🚚"
+)
 QUOTE_NO = "Entendido 👍 ¿Te ayudo con algo más? Elige una opción:" + MENU[MENU.index("\n\n"):]
 QUOTE_YES_WORDS = ("si", "sii", "siii", "ya", "ok", "oki", "okey", "dale", "claro", "listo", "separalo", "separamelo",
                    "quiero", "va", "bueno", "perfecto", "porfa", "por")
@@ -333,6 +339,61 @@ for _price, _names in DELIVERY_ZONES:
             DISTRICT_PRICES[_alias] = (_name, _price)
 
 
+# Shalom shipping to provinces (to the agency the customer picks), approximate, for the ad products'
+# smallest option. Other products or heavier options: a person quotes.
+PROVINCE_SHIPPING = {"RUEABD": 16, "PACKGL": 16, "PACKCH": 21}
+PROVINCES = {
+    "Amazonas": (), "Chachapoyas": (), "Áncash": ("ancash",), "Huaraz": (), "Chimbote": (), "Apurímac": ("apurimac",),
+    "Abancay": (), "Andahuaylas": (), "Arequipa": (), "Ayacucho": ("huamanga",), "Cajamarca": (), "Jaén": ("jaen",),
+    "Cusco": ("cuzco",), "Huancavelica": (), "Huánuco": ("huanuco",), "Tingo María": ("tingo maria",), "Ica": (),
+    "Chincha": (), "Pisco": (), "Nazca": ("nasca",), "Junín": ("junin",), "Huancayo": (), "Tarma": (),
+    "La Merced": (), "Satipo": (), "La Libertad": (), "Trujillo": (), "Lambayeque": (), "Chiclayo": (),
+    "Loreto": (), "Iquitos": (), "Madre de Dios": (), "Puerto Maldonado": (), "Moquegua": (), "Ilo": (),
+    "Pasco": ("cerro de pasco",), "Piura": (), "Sullana": (), "Talara": (), "Puno": (), "Juliaca": (),
+    "San Martín": ("san martin",), "Tarapoto": (), "Moyobamba": (), "Tacna": (), "Tumbes": (), "Ucayali": (),
+    "Pucallpa": (), "Huacho": (), "Huaral": (), "Barranca": (), "Cañete": ("canete", "san vicente de canete"),
+}
+PROVINCE_NAMES = {}
+for _name, _aliases in PROVINCES.items():
+    for _alias in (fold(_name),) + _aliases:
+        PROVINCE_NAMES[_alias] = _name
+# Questions about the options of a product: weights, colors, sizes.
+OPTION_WORDS = ("peso", "pesos", "kilo", "kilos", "kg", "kgs", "kilogramo", "kilogramos", "cuanto pesa",
+                "color", "colores", "talla", "tallas", "medida", "medidas", "tamano", "tamanos", "modelo",
+                "modelos", "opcion", "opciones", "variante", "variantes")
+
+
+def province_in(clean):
+    """Province or city outside Lima the customer wrote, or None. Lima districts are checked first."""
+    found = [alias for alias in PROVINCE_NAMES if has_phrase(clean, (alias,))]
+    return PROVINCE_NAMES[max(found, key=len)] if found else None
+
+
+def chosen_variant(product, clean):
+    """The option the customer named ("15 kg", "el de 20"), else the first (cheapest) one, else None."""
+    variants = product.get("variants") or []
+    numbers = re.findall(r"\b(\d+)\s*(?:k\b|kg|kgs|kilo|kilos)?\b", clean)
+    for number in numbers:
+        for v in variants:
+            if fold(v["label"]).split()[:1] == [number]:
+                return v
+    return variants[0] if variants else None
+
+
+def options_answer(product):
+    """All options of a product with prices and colors, then the district question again."""
+    lines = [f"¡Sí! 🙌 *{product['name']}* viene en:"]
+    for v in product.get("variants") or []:
+        lines.append(f"• {v['label']}: *{money(v['price'])}*" + (" (últimas unidades)" if v.get("low") else ""))
+    if not product.get("variants"):
+        lines.append(f"• Precio: *{money(product['price'])}*")
+    if product.get("colors"):
+        lines.append("🎨 Colores: " + ", ".join(product["colors"]))
+    lines.append(f"{SITE_URL}/producto/{product['id']}")
+    lines.append(f"\nDime cuál prefieres y {AD_QUESTION} Así te paso el costo del delivery.")
+    return "\n".join(lines)
+
+
 def district_in(clean):
     """(district name, approximate delivery price) the customer wrote, or None. Longest name wins."""
     found = [alias for alias in DISTRICT_PRICES if has_phrase(clean, (alias,))]
@@ -340,16 +401,44 @@ def district_in(clean):
     return DISTRICT_PRICES[max(specific, key=len)] if specific else None
 
 
-def delivery_quote(product, place):
+def delivery_quote(product, place, clean=""):
     """Approximate delivery and total for a Lima district; a person then closes the sale."""
     name, price = place
-    variants = product.get("variants") or []
-    item_price = variants[0]["price"] if variants else product["price"]
+    variant = chosen_variant(product, clean)
+    item_price = variant["price"] if variant else product["price"]
+    what = f" ({variant['label']})" if variant else ""
     return (
         f"🚚 Delivery a {name}: *aprox. {money(price)}* (pagas al recibir)\n"
-        f"Total aprox.: *{money(item_price + price)}*\n\n"
+        f"Total aprox.{what}: *{money(item_price + price)}*\n\n"
         f"{QUOTE_QUESTION} Responde *sí*."
     )
+
+
+def province_quote(product, province, clean=""):
+    """Approximate Shalom shipping and total to a province, or None when a person must quote it."""
+    variants = product.get("variants") or []
+    variant = chosen_variant(product, clean)
+    if product["id"] not in PROVINCE_SHIPPING or (variant and variants and variant is not variants[0]):
+        return None
+    price = PROVINCE_SHIPPING[product["id"]]
+    item_price = variant["price"] if variant else product["price"]
+    what = f" ({variant['label']})" if variant else ""
+    return (
+        f"📦 Envío a {province} por *Shalom*: *aprox. {money(price)}*, a la agencia Shalom que elijas. "
+        "Llega en 1 a 3 días aprox.\n"
+        f"Total aprox.{what}: *{money(item_price + price)}*\n\n"
+        f"{QUOTE_QUESTION} Responde *sí*."
+    )
+
+
+def place_quote(product, clean):
+    """Delivery (Lima) or Shalom (province) quote for what the customer wrote, or None."""
+    place = district_in(clean)
+    province = province_in(clean)
+    # "Lima" alone is Cercado, but "Huacho, Lima" or "Lima provincias" is a province.
+    if province and (not place or (place[0] == "Lima Cercado" and "cercado" not in clean.split())):
+        return province_quote(product, province, clean)
+    return delivery_quote(product, place, clean) if place else None
 
 
 # What the owner's alert says, by the bot's last answer.
@@ -392,10 +481,10 @@ def ad_answer(product, clean):
     else:
         lines.append(f"Precio: *{money(product['price'])}*")
     lines.append(f"{SITE_URL}/producto/{product['id']}")
-    place = district_in(clean)
-    if place:
+    quote = place_quote(product, clean)
+    if quote:
         lines.append(AD_PAYMENT)
-        lines.append("\n" + delivery_quote(product, place))
+        lines.append("\n" + quote)
         return "\n".join(lines), False
     lines.append("\n🚚 Delivery a Lima y provincias. El delivery lo pagas al recibir tu pedido.")
     lines.append(AD_PAYMENT)
@@ -419,6 +508,11 @@ def answer_for(text, products, last_reply=""):
     ad_product = next((p for p in products if p["id"] == ad_id), None) if ad_id else None
     if ad_product:
         return ad_answer(ad_product, clean)
+    linked = re.search(r"/producto/([A-Za-z0-9]+)", last_reply)
+    linked_product = next((p for p in products if linked and p["id"] == linked.group(1)), None)
+    if linked_product and has_phrase(clean, OPTION_WORDS) and not (district_in(clean) or province_in(clean)) \
+            and AD_QUESTION not in last_reply:
+        return options_answer(linked_product), False
     if QUOTE_QUESTION in last_reply:
         # Answer to "¿Te lo separamos?": yes goes to an adviser, no gets a friendly way out.
         words = clean.split()
@@ -429,12 +523,14 @@ def answer_for(text, products, last_reply=""):
     if AD_QUESTION in last_reply and clean not in MENU_NUMBERS and clean not in RESUME_WORDS:
         # The customer from an ad answers with their district or city: a person quotes the delivery.
         topic = next((name for name, words in TOPICS if has_phrase(clean, words)), None)
-        if topic in (None, "delivery", "pickup"):
-            place = district_in(clean)
-            asked = re.search(r"/producto/([A-Za-z0-9]+)", last_reply)
-            product = next((p for p in products if asked and p["id"] == asked.group(1)), None)
-            if place and product:
-                return delivery_quote(product, place), False
+        asked = re.search(r"/producto/([A-Za-z0-9]+)", last_reply)
+        product = next((p for p in products if asked and p["id"] == asked.group(1)), None)
+        if topic in (None, "delivery", "pickup") or (product and (district_in(clean) or province_in(clean))):
+            quote = place_quote(product, clean) if product else None
+            if quote:
+                return quote, False
+            if product and has_phrase(clean, OPTION_WORDS) and not (district_in(clean) or province_in(clean)):
+                return options_answer(product), False
             return AD_DISTRICT_THANKS, True
     named = category_named(clean, products)
     if named:
