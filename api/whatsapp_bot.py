@@ -97,7 +97,11 @@ HANDOFF_PHRASES = (
     "voucher", "constancia", "reclamo", "queja", "devolucion", "devolver", "garantia", "cambiar mi",
     "cambio de", "factura", "boleta", "por mayor", "al por mayor", "mayorista", "cotizacion", "cotizar",
     "armar un pack", "armar pack", "pack personalizado", "pack a medida", "no llego", "no me llego",
-    "cuando llega mi", "estado de mi",
+    "cuando llega mi", "estado de mi", "nunca recibi", "nunca llego",
+    # Trust and cash-on-delivery questions: a person answers them.
+    "contraentrega", "contra entrega", "contraenterga", "pago contra", "pagar contra", "pago al recibir",
+    "pagar al recibir", "pagar cuando llegue", "pago cuando llegue", "estafa", "estafaron", "estafado",
+    "estafada", "estafadores", "confiable", "confiables", "es seguro", "son seguros", "son reales",
 )
 # Phrases that ask for an adviser (the first lines of HANDOFF_PHRASES).
 ADVISER_PHRASES = HANDOFF_PHRASES[:HANDOFF_PHRASES.index("mi pedido")]
@@ -599,6 +603,9 @@ def answer_for(text, products, last_reply=""):
     if last_reply == FALLBACK:
         return HANDOFF_TEXT, True
     if not last_reply:
+        # A first message that is a real question (not just "hola") goes to a person, not the menu.
+        if len(clean.split()) >= 5:
+            return HANDOFF_TEXT, True
         return MENU, False
     return FALLBACK, False
 
