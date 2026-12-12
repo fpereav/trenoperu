@@ -361,6 +361,18 @@ for _name, _aliases in PROVINCES.items():
 OPTION_WORDS = ("peso", "pesos", "kilo", "kilos", "kg", "kgs", "kilogramo", "kilogramos", "cuanto pesa",
                 "color", "colores", "talla", "tallas", "medida", "medidas", "tamano", "tamanos", "modelo",
                 "modelos", "opcion", "opciones", "variante", "variantes")
+# "¿Ya viene con el peso incluido o hay que comprar aparte?"
+INCLUDED_PHRASES = ("incluido", "incluida", "incluidos", "incluidas", "incluye", "incluyen", "viene con", "vienen con",
+                    "trae", "traen", "aparte", "por separado", "adicional")
+# What each ad product brings, said plainly for that question.
+INCLUDED_TEXT = {
+    "PACKCH": "el chaleco ya trae su peso y las tobilleras también traen el suyo",
+    "PACKGL": "las tobilleras con peso + 5 ligas de resistencia",
+    "RUEABD": "la rueda abdominal + el mat para tus rodillas",
+}
+# "¿Cuál es el precio?" after the product card (not the delivery price).
+PRICE_PHRASES = ("precio", "precios", "cual es el precio", "que precio", "cuanto cuesta", "cuanto sale", "cuanto es",
+                 "cuanto vale", "cuanto esta", "costo", "valor")
 
 
 def province_in(clean):
@@ -380,17 +392,26 @@ def chosen_variant(product, clean):
     return variants[0] if variants else None
 
 
+def included_answer(product):
+    """Everything comes in the pack, then its options and the district question."""
+    head = f"¡Sí! 🙌 Ya viene todo incluido, no tienes que comprar nada aparte: {INCLUDED_TEXT[product['id']]}.\n\n"
+    return head + options_answer(product).replace("¡Sí! 🙌 ", "", 1)
+
+
 def options_answer(product):
     """All options of a product with prices and colors, then the district question again."""
-    lines = [f"¡Sí! 🙌 *{product['name']}* viene en:"]
-    for v in product.get("variants") or []:
-        lines.append(f"• {v['label']}: *{money(v['price'])}*" + (" (últimas unidades)" if v.get("low") else ""))
-    if not product.get("variants"):
-        lines.append(f"• Precio: *{money(product['price'])}*")
+    variants = product.get("variants") or []
+    if variants:
+        lines = [f"¡Sí! 🙌 *{product['name']}* viene en:"]
+        for v in variants:
+            lines.append(f"• {v['label']}: *{money(v['price'])}*" + (" (últimas unidades)" if v.get("low") else ""))
+    else:
+        lines = [f"¡Sí! 🙌 *{product['name']}*: *{money(product['price'])}* (sin delivery)"]
     if product.get("colors"):
         lines.append("🎨 Colores: " + ", ".join(product["colors"]))
     lines.append(f"{SITE_URL}/producto/{product['id']}")
-    lines.append(f"\nDime cuál prefieres y {AD_QUESTION} Así te paso el costo del delivery.")
+    ask = "Dime cuál prefieres y " if variants else ""
+    lines.append(f"\n{ask}{AD_QUESTION} Así te paso el costo del delivery.")
     return "\n".join(lines)
 
 
@@ -510,9 +531,21 @@ def answer_for(text, products, last_reply=""):
         return ad_answer(ad_product, clean)
     linked = re.search(r"/producto/([A-Za-z0-9]+)", last_reply)
     linked_product = next((p for p in products if linked and p["id"] == linked.group(1)), None)
-    if linked_product and has_phrase(clean, OPTION_WORDS) and not (district_in(clean) or province_in(clean)) \
-            and AD_QUESTION not in last_reply:
-        return options_answer(linked_product), False
+    if linked_product and not (district_in(clean) or province_in(clean)):
+        # Questions about the product just shown: what it includes, its price, its options.
+        delivery_words = dict(TOPICS)["delivery"]
+        if linked_product["id"] in INCLUDED_TEXT and has_phrase(clean, INCLUDED_PHRASES):
+            return included_answer(linked_product), False
+        if has_phrase(clean, PRICE_PHRASES) and not has_phrase(clean, delivery_words):
+            return options_answer(linked_product), False
+        if has_phrase(clean, OPTION_WORDS) and AD_QUESTION not in last_reply:
+            return options_answer(linked_product), False
+        if AD_QUESTION in last_reply and has_phrase(clean, delivery_words) and has_phrase(clean, PRICE_PHRASES) \
+                and len(clean.split()) <= 6:
+            # "¿Cuánto es el delivery?" without a place: the price depends on the district, ask again.
+            # The product link stays in the reply so the district answer can still be quoted.
+            return (f"El costo del delivery depende de tu zona 🚚\n{SITE_URL}/producto/{linked_product['id']}"
+                    f"\n\n{AD_QUESTION}"), False
     if QUOTE_QUESTION in last_reply:
         # Answer to "¿Te lo separamos?": yes goes to an adviser, no gets a friendly way out.
         words = clean.split()
