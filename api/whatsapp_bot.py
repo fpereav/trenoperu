@@ -10,6 +10,7 @@ import json
 import os
 import re
 import sys
+import time
 import traceback
 import unicodedata
 import urllib.error
@@ -25,6 +26,10 @@ MESSAGES_PER_PHONE_PER_HOUR = 20
 HANDOFF_HOURS = 12
 # The same reply is not sent twice within this many minutes (e.g. the customer sends the ad text too).
 REPEAT_MINUTES = 10
+# Customers often send several messages at once ("Hola, quiero…", "Precio", "Saludos desde Piura").
+# The bot waits this long, then answers them together in one reply.
+BURST_SECONDS = 4
+BURST_MINUTES = 2
 PHONE_RE = re.compile(r"^[0-9]{6,20}$")
 # Customers with a WhatsApp username come without a phone: Meta gives a business-scoped user ID instead.
 USER_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._:-]{5,127}$")
@@ -142,6 +147,7 @@ SYNONYMS = {
 def fold(text):
     text = unicodedata.normalize("NFKD", text.lower())
     text = "".join(c for c in text if not unicodedata.combining(c))
+    text = re.sub(r"([a-zñ])\1{2,}", r"\1", text)  # "preciooo" -> "precio"
     return " ".join(re.sub(r"[^a-z0-9ñ ]+", " ", text).split())
 
 
@@ -639,13 +645,13 @@ def verify_subscription(query):
 # ---------- storage ----------
 
 def save_message(conn, phone, role, body, wa_id=None):
-    """Stores a message. For incoming ones, returns False if Meta already delivered it."""
+    """Stores a message. Returns its id, or None if Meta already delivered this incoming one."""
     found = conn.run(
         "INSERT INTO wa_messages (phone, role, body, wa_id) VALUES (:phone, :role, :body, :wa_id) "
         "ON CONFLICT (wa_id) DO NOTHING RETURNING id",
         phone=phone, role=role, body=body[:4000], wa_id=wa_id,
     )
-    return bool(found)
+    return found[0][0] if found else None
 
 
 def last_bot_reply(conn, phone, hours=24):
@@ -668,6 +674,38 @@ def context_reply(conn, phone):
         return recent
     older = last_bot_reply(conn, phone, hours=24 * 7)
     return older if AD_QUESTION in older else ""
+
+
+def burst(conn, phone):
+    """The customer's texts since the bot's last reply (last few minutes), oldest first.
+
+    Returns (first_id, last_id, joined_text); ids are None when there is nothing to answer.
+    """
+    rows = conn.run(
+        "SELECT id, body FROM wa_messages WHERE phone = :phone AND role = 'user' "
+        "AND id > coalesce((SELECT max(id) FROM wa_messages WHERE phone = :phone AND role = 'assistant'), 0) "
+        "AND created_at > now() - make_interval(mins => :m) ORDER BY id",
+        phone=phone, m=BURST_MINUTES,
+    )
+    texts = [(i, b) for i, b in rows if not (b.startswith("[") and b.endswith("]"))]
+    if not texts:
+        return None, None, ""
+    return texts[0][0], rows[-1][0], "\n".join(b for _, b in texts)[:MAX_CUSTOMER_TEXT]
+
+
+def newest_user_id(conn, phone):
+    return conn.run("SELECT max(id) FROM wa_messages WHERE phone = :phone AND role = 'user'", phone=phone)[0][0]
+
+
+def minutes_before(conn, phone, first_id):
+    """Minutes between this burst and the customer's previous message, or None if none this week."""
+    found = conn.run(
+        "SELECT extract(epoch FROM (SELECT created_at FROM wa_messages WHERE id = :id) - max(created_at)) / 60 "
+        "FROM wa_messages WHERE phone = :phone AND role = 'user' AND id < :id",
+        phone=phone, id=first_id,
+    )
+    value = found[0][0] if found else None
+    return None if value is None else float(value)
 
 
 def sent_recently(conn, phone, body, minutes=REPEAT_MINUTES):
@@ -843,6 +881,7 @@ def handle_webhook(payload, connect, products_loader, send=None):
     send = send or send_whatsapp
     my_phone_id = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
     handled = 0
+    waiting = {}  # phone -> id of its newest text in this delivery
     conn = connect()
     try:
         for entry in payload.get("entry") or []:
@@ -915,17 +954,33 @@ def handle_webhook(payload, connect, products_loader, send=None):
                             continue
                         if not text:
                             continue
-                        phone_lock(conn, phone, True)
-                        try:
-                            if not save_message(conn, phone, "user", text, wa_id):
-                                continue
-                            handled += 1
-                            reply_to(conn, phone, text, products_loader, send, gap)
-                        finally:
-                            phone_lock(conn, phone, False)
+                        saved = save_message(conn, phone, "user", text, wa_id)
+                        if not saved:
+                            continue
+                        handled += 1
+                        waiting[phone] = saved
                     except Exception:
                         # Already stored, so a retry from Meta is skipped; the owner sees it in the app.
                         traceback.print_exc(file=sys.stderr)
+        if waiting:
+            # Give the customer a moment to finish: messages sent together get one answer.
+            time.sleep(BURST_SECONDS)
+        for phone, my_id in waiting.items():
+            try:
+                phone_lock(conn, phone, True)
+                try:
+                    if (newest_user_id(conn, phone) or 0) > my_id:
+                        print(f"whatsapp: …{phone[-4:]} kept writing, the next delivery answers")
+                        continue
+                    first_id, _, text = burst(conn, phone)
+                    if first_id is None:
+                        continue  # already answered by another delivery
+                    gap = minutes_before(conn, phone, first_id)
+                    reply_to(conn, phone, text, products_loader, send, gap)
+                finally:
+                    phone_lock(conn, phone, False)
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
         prune(conn)
     finally:
         conn.close()
