@@ -876,12 +876,30 @@ def reply_to(conn, phone, text, products_loader, send, gap=0):
     return answer
 
 
+def greet_unreadable(conn, phone, send, gap=0):
+    """Welcomes a customer whose message Meta delivered without its content. Returns the menu, or None.
+
+    With the number also in the WhatsApp Business app, a contact's first message can arrive as
+    "unsupported" with no text. A chat with a person, or one the bot is already in, is left alone.
+    """
+    if handed_off(conn, phone) or context_reply(conn, phone):
+        print(f"whatsapp: …{phone[-4:]} sent an unreadable message, chat already going, no menu")
+        return None
+    print(f"whatsapp: …{phone[-4:]} sent an unreadable message, bot sends the menu")
+    send(phone, MENU)
+    save_message(conn, phone, "assistant", MENU)
+    if is_new_chat(gap, NEW_CHAT_MINUTES):
+        notify_owner(phone, NEW_CHAT_ALERT)
+    return MENU
+
+
 def handle_webhook(payload, connect, products_loader, send=None):
     """Processes one Meta webhook delivery. Returns how many customer messages were handled."""
     send = send or send_whatsapp
     my_phone_id = os.environ.get("WHATSAPP_PHONE_NUMBER_ID", "").strip()
     handled = 0
     waiting = {}  # phone -> id of its newest text in this delivery
+    unreadable = {}  # phone -> (id, gap) of a message Meta delivered without its content
     conn = connect()
     try:
         for entry in payload.get("entry") or []:
@@ -952,6 +970,14 @@ def handle_webhook(payload, connect, products_loader, send=None):
                             elif is_new_chat(gap, WAITING_ALERT_MINUTES):
                                 notify_owner(phone, f"📎 envió {MEDIA_NAMES.get(kind, kind)} (está con un asesor)")
                             continue
+                        if kind == "unsupported":
+                            codes = [e.get("code") for e in message.get("errors") or []]
+                            print(f"whatsapp: unsupported message, codes {codes}")
+                            saved = save_message(conn, phone, "user", "[unsupported]", wa_id)
+                            if saved:
+                                handled += 1
+                                unreadable[phone] = (saved, gap)
+                            continue
                         if not text:
                             continue
                         saved = save_message(conn, phone, "user", text, wa_id)
@@ -962,7 +988,7 @@ def handle_webhook(payload, connect, products_loader, send=None):
                     except Exception:
                         # Already stored, so a retry from Meta is skipped; the owner sees it in the app.
                         traceback.print_exc(file=sys.stderr)
-        if waiting:
+        if waiting or unreadable:
             # Give the customer a moment to finish: messages sent together get one answer.
             time.sleep(BURST_SECONDS)
         for phone, my_id in waiting.items():
@@ -977,6 +1003,22 @@ def handle_webhook(payload, connect, products_loader, send=None):
                         continue  # already answered by another delivery
                     gap = minutes_before(conn, phone, first_id)
                     reply_to(conn, phone, text, products_loader, send, gap)
+                finally:
+                    phone_lock(conn, phone, False)
+            except Exception:
+                traceback.print_exc(file=sys.stderr)
+        for phone, (my_id, gap) in unreadable.items():
+            try:
+                phone_lock(conn, phone, True)
+                try:
+                    if (newest_user_id(conn, phone) or 0) > my_id:
+                        continue  # the customer wrote again, that message gets the answer
+                    first_id, _, text = burst(conn, phone)
+                    if first_id is None:
+                        greet_unreadable(conn, phone, send, gap)
+                    else:
+                        # A readable text came just before it and is still unanswered: answer that one.
+                        reply_to(conn, phone, text, products_loader, send, minutes_before(conn, phone, first_id))
                 finally:
                     phone_lock(conn, phone, False)
             except Exception:
