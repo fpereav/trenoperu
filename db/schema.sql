@@ -608,3 +608,15 @@ WHERE v.product_id = 'PACKGL' AND v.label = n.label
   AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'pack_gluteos_sin_mat_precio');
 
 INSERT INTO data_migrations (name) VALUES ('pack_gluteos_sin_mat_precio') ON CONFLICT (name) DO NOTHING;
+
+-- One-time: the 20 kg vest ran out (owner, Dec 31). The option stays in the admin with stock 0, ready to restock.
+UPDATE product_variants SET stock = 0
+WHERE product_id IN ('PACKCH', 'PACKPE', 'PACKBA', 'CHASIN') AND label LIKE '20 kg%'
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'vest_20kg_sold_out');
+
+UPDATE products SET description = replace(replace(replace(description,
+  '10, 15 y 20 kg', '10 y 15 kg'), '(10, 15 o 20 kg)', '(10 o 15 kg)'), 'o 15 y 20 kg con tobilleras', 'o 15 kg con tobilleras')
+WHERE id IN ('PACKCH', 'PACKPE', 'PACKBA', 'CHASIN')
+  AND NOT EXISTS (SELECT 1 FROM data_migrations WHERE name = 'vest_20kg_sold_out');
+
+INSERT INTO data_migrations (name) VALUES ('vest_20kg_sold_out') ON CONFLICT (name) DO NOTHING;
